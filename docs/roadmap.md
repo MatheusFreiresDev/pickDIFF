@@ -49,8 +49,8 @@
 - [x] Exibir imagens e informações
 - [x] Implementar busca e filtros
 
-### 05 — Pool de campeões · 2/4
-- [ ] Cadastrar campeões (rota principal/secundária, domínio)
+### 05 — Pool de campeões · 3/4
+- [x] Cadastrar campeões (rota principal/secundária, domínio)
 - [x] Organizar por rota
 - [x] Persistir localmente
 - [ ] Editar e remover campeões

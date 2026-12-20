@@ -6,14 +6,19 @@ import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService.Status;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIcon;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionPickerPane;
 import io.github.matheusfreiresdev.pickdiff.champion.Lane;
 import io.github.matheusfreiresdev.pickdiff.ui.DotMeter;
+import io.github.matheusfreiresdev.pickdiff.ui.PanelLayer;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
@@ -34,23 +39,38 @@ public class PoolView extends VBox {
     private final ChampionCatalogService catalogService;
     private final ChampionIconLoader iconLoader;
     private final Pool pool;
+    private final PoolStore poolStore;
+    private final PanelLayer panels;
 
     private final Label summary = new Label();
     private final Label catalogStatus = new Label();
     private final Button retry = new Button("Tentar de novo");
+    private final Button add = new Button("+ Adicionar");
     private final VBox groups = new VBox(16);
+    /** Criado uma vez e reaproveitado a cada abertura: os 173 ícones não são recriados. */
+    private final ChampionPickerPane picker = new ChampionPickerPane();
 
     public PoolView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader,
-                    PoolStore poolStore, PoolStore.LoadResult savedPool) {
+                    PoolStore poolStore, PoolStore.LoadResult savedPool, PanelLayer panels) {
         super(12);
         this.catalogService = catalogService;
         this.iconLoader = iconLoader;
         this.pool = savedPool.pool();
-        // poolStore será usado para salvar ao adicionar, editar e remover (5.4 e 5.5)
+        this.poolStore = poolStore;
+        this.panels = panels;
 
         Label title = new Label("Pool");
         title.getStyleClass().add("screen-title");
         summary.getStyleClass().add("text-muted");
+
+        // Sem catálogo não há o que escolher: o botão espera ele chegar
+        add.getStyleClass().add("button-primary");
+        add.setOnAction(event -> openPicker(Optional.empty()));
+        add.disableProperty().bind(catalogService.catalogProperty().isNull());
+        Region headerSpacer = new Region();
+        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+        HBox header = new HBox(title, headerSpacer, add);
+        header.setAlignment(Pos.CENTER_LEFT);
 
         catalogStatus.setWrapText(true);
         retry.setOnAction(event -> catalogService.load());
@@ -60,12 +80,15 @@ public class PoolView extends VBox {
         scroll.getStyleClass().add("champion-grid");
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        getChildren().addAll(title, summary, catalogStatus, retry);
+        getChildren().addAll(header, summary, catalogStatus, retry);
         savedPool.backup().ifPresent(backup -> getChildren().add(backupNotice(backup.toString())));
         getChildren().addAll(scroll, legend());
 
         // Observadores: quando o catálogo ou o estado mudam, a tela se atualiza sozinha
-        catalogService.catalogProperty().addListener((observable, before, now) -> refresh());
+        catalogService.catalogProperty().addListener((observable, before, now) -> {
+            picker.setCatalog(now, iconLoader);
+            refresh();
+        });
         catalogService.statusProperty().addListener((observable, before, now) -> refresh());
         refresh();
     }
@@ -99,9 +122,13 @@ public class PoolView extends VBox {
 
         VBox group = new VBox(2, header);
         if (entries.isEmpty()) {
-            Label empty = new Label("Nenhum campeão nesta rota");
+            // "Adicionar" daqui já abre o formulário com esta rota escolhida
+            Hyperlink addHere = new Hyperlink("Adicionar");
+            addHere.setOnAction(event -> openPicker(Optional.of(lane)));
+            addHere.disableProperty().bind(catalogService.catalogProperty().isNull());
+            HBox empty = new HBox(new Label("Nenhum campeão nesta rota ·"), addHere);
+            empty.setAlignment(Pos.CENTER_LEFT);
             empty.getStyleClass().add("pool-empty-lane");
-            empty.setMaxWidth(Double.MAX_VALUE);
             group.getChildren().add(empty);
         }
         for (PoolEntry entry : entries) {
@@ -133,6 +160,45 @@ public class PoolView extends VBox {
         DotMeter mastery = new DotMeter(entry.mastery().level(), Mastery.values().length);
         row.getChildren().add(mastery);
         return row;
+    }
+
+    /** Passo 1: escolher o campeão (mockup, quadro 4). */
+    private void openPicker(Optional<Lane> suggestedLane) {
+        picker.prepare(champion -> pool.contains(champion.id()), "Na pool",
+                champion -> openForm(champion, suggestedLane));
+        VBox.setVgrow(picker, Priority.ALWAYS);
+        panels.open(new VBox(12, PanelLayer.header("Adicionar campeão", panels::close), picker));
+        // O foco só funciona depois que o painel entra na tela
+        Platform.runLater(picker::focusSearch);
+    }
+
+    /** Passo 2: rotas e domínio (mockup, quadro 5). */
+    private void openForm(Champion champion, Optional<Lane> suggestedLane) {
+        ChampionCatalog catalog = catalogService.catalogProperty().get();
+        PoolEntryForm form = new PoolEntryForm(champion, catalog.version(), iconLoader,
+                suggestedLane, Optional.empty(), Mastery.COMFORTABLE,
+                this::addToPool, panels::close);
+        VBox.setVgrow(form, Priority.ALWAYS);
+        panels.open(new VBox(18, PanelLayer.header("Adicionar à pool", panels::close), form));
+    }
+
+    /**
+     * Adiciona e salva no disco na hora. Se o disco falhar, desfaz na memória:
+     * a tela nunca mostra algo que não foi salvo.
+     *
+     * @return false se não conseguiu salvar (o formulário continua aberto com o erro)
+     */
+    private boolean addToPool(PoolEntry entry) {
+        pool.add(entry);
+        try {
+            poolStore.save(pool);
+        } catch (UncheckedIOException e) {
+            pool.remove(entry.championId());
+            return false;
+        }
+        panels.close();
+        refresh();
+        return true;
     }
 
     private Node emptyState() {

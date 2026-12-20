@@ -4,6 +4,9 @@ import io.github.matheusfreiresdev.pickdiff.about.AboutView;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolStore;
+import io.github.matheusfreiresdev.pickdiff.ui.PanelLayer;
+import io.github.matheusfreiresdev.pickdiff.ui.Toggles;
+import javafx.scene.layout.StackPane;
 import io.github.matheusfreiresdev.pickdiff.draft.DraftView;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolView;
 import java.util.EnumMap;
@@ -38,12 +41,15 @@ public class MainWindow extends BorderPane {
 
     private final Map<Screen, Node> views = new EnumMap<>(Screen.class);
     private final ToggleGroup navigation = new ToggleGroup();
+    /** Centro da janela: a tela atual e, por cima dela, os painéis. */
+    private final PanelLayer center = new PanelLayer();
 
     public MainWindow(Stage stage, WindowStateStore windowState, ChampionCatalogService catalogService,
                       ChampionIconLoader iconLoader, PoolStore poolStore, PoolStore.LoadResult savedPool) {
         views.put(Screen.DRAFT, withMargin(new DraftView()));
-        views.put(Screen.POOL, withMargin(new PoolView(catalogService, iconLoader, poolStore, savedPool)));
+        views.put(Screen.POOL, withMargin(new PoolView(catalogService, iconLoader, poolStore, savedPool, center)));
         views.put(Screen.ABOUT, withMargin(new AboutView()));
+        setCenter(center);
 
         ToggleButton draft = navButton(Screen.DRAFT);
         ToggleButton pool = navButton(Screen.POOL);
@@ -63,14 +69,11 @@ public class MainWindow extends BorderPane {
 
         setLeft(sidebar);
 
+        Toggles.keepSelection(navigation); // sempre há uma tela ativa
         navigation.selectedToggleProperty().addListener((observable, previous, current) -> {
-            // Num ToggleGroup, clicar no botão já selecionado o desmarca.
-            // Na navegação sempre há uma tela ativa, então desfazemos isso.
-            if (current == null) {
-                previous.setSelected(true);
-                return;
+            if (current != null) {
+                show((Screen) current.getUserData());
             }
-            show((Screen) current.getUserData());
         });
         navigation.selectToggle(draft);
     }
@@ -118,11 +121,11 @@ public class MainWindow extends BorderPane {
     }
 
     private void show(Screen screen) {
-        setCenter(views.get(screen));
+        center.setContent(views.get(screen)); // trocar de tela fecha o painel aberto
     }
 
     private static Node withMargin(Node view) {
-        BorderPane.setMargin(view, new Insets(16, 12, 16, 12));
+        StackPane.setMargin(view, new Insets(16, 12, 16, 12));
         return view;
     }
 }

@@ -298,6 +298,151 @@
     -fx-background-color: -pd-accent;
 }
 
+/* --- Botões --- */
+
+.button {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text;
+    -fx-background-color: -pd-border-strong, -pd-bg;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-padding: 5 12;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: -pd-border-strong, -pd-surface-hover;
+}
+
+.button-primary {
+    -fx-text-fill: white;
+    -fx-background-color: -pd-accent-strong;
+    -fx-background-insets: 0;
+}
+
+.button-primary:hover {
+    -fx-background-color: -pd-accent;
+}
+
+.button:focused {
+    -fx-background-color: -pd-accent, -pd-bg;
+    -fx-background-insets: 0, 2;
+}
+
+.button-primary:focused {
+    -fx-background-color: -pd-accent-text, -pd-accent-strong;
+    -fx-background-insets: 0, 2;
+}
+
+.button:disabled,
+.chip:disabled {
+    -fx-opacity: 0.35;
+}
+
+.hyperlink {
+    -fx-text-fill: -pd-accent-text;
+    -fx-padding: 0 0 0 4;
+    -fx-border-color: transparent;
+}
+
+.hyperlink:visited {
+    -fx-text-fill: -pd-accent-text;
+}
+
+/* --- Painel sobreposto (mockup, quadros 4 e 5) --- */
+
+.panel-veil {
+    -fx-background-color: rgba(5, 6, 10, 0.65);
+}
+
+.panel {
+    -fx-background-color: -pd-border, -pd-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 12, 11;
+    -fx-padding: 14;
+}
+
+.panel-title {
+    -fx-font-family: "Chakra Petch SemiBold";
+    -fx-font-size: 18px;
+}
+
+.panel-close {
+    -fx-background-color: transparent;
+    -fx-text-fill: -pd-text-muted;
+    -fx-font-size: 14px;
+    -fx-padding: 2 6;
+}
+
+.panel-close:hover {
+    -fx-text-fill: -pd-text;
+    -fx-background-color: -pd-surface-hover;
+}
+
+/* Célula do seletor: o Enter escolhe a destacada */
+.picker-cell {
+    -fx-cursor: hand;
+}
+
+.picker-cell:highlighted .champion-icon {
+    -fx-border-color: -pd-accent;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 7;
+}
+
+.picker-cell:highlighted .champion-cell-name {
+    -fx-text-fill: -pd-text;
+}
+
+.picker-cell:disabled {
+    -fx-opacity: 0.35;
+}
+
+/* Formulário */
+.form-champion-name {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 16px;
+}
+
+.field-label {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* Controle segmentado (domínio): botões colados, cantos só nas pontas */
+.segment {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-background-color: -pd-border-strong, -pd-bg;
+    -fx-background-insets: 0, 1 1 1 0;
+    -fx-background-radius: 0;
+    -fx-padding: 7 0;
+    -fx-cursor: hand;
+}
+
+.segment:hover {
+    -fx-text-fill: -pd-text;
+}
+
+.segmented > .segment:first-child {
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6 0 0 6;
+}
+
+.segmented > .segment:last-child {
+    -fx-background-radius: 0 6 6 0;
+}
+
+.segment:selected {
+    -fx-text-fill: white;
+    -fx-background-color: -pd-accent-strong;
+    -fx-background-insets: 0;
+}
+
 .legal-notice {
     -fx-text-fill: -pd-text-muted;
     -fx-font-size: 12px;

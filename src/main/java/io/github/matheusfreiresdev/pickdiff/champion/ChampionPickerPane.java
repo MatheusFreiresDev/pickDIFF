@@ -1,10 +1,14 @@
 package io.github.matheusfreiresdev.pickdiff.champion;
 
+import io.github.matheusfreiresdev.pickdiff.ui.Toggles;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
+import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -23,6 +27,9 @@ import javafx.scene.layout.VBox;
  *
  * <p>As células são criadas uma vez só. Filtrar apenas troca quais delas
  * estão na grade: nenhum ícone é recriado nem baixado de novo.
+ *
+ * <p>Cada tela diz quais campeões estão indisponíveis (na Pool: "já está na
+ * pool"; no Draft: banidos e escolhidos) e o que fazer com o escolhido.
  */
 public class ChampionPickerPane extends VBox {
 
@@ -30,23 +37,33 @@ public class ChampionPickerPane extends VBox {
     private static final double CELL_WIDTH = 56;
     private static final double GAP = 8;
 
+    /** Estado visual de célula: o CSS decide a aparência (.picker-cell:highlighted). */
+    private static final PseudoClass HIGHLIGHTED = PseudoClass.getPseudoClass("highlighted");
+
     private final TextField search = new TextField();
     private final ToggleGroup classFilter = new ToggleGroup();
+    private final ToggleButton allClasses;
     private final TilePane grid = new TilePane(GAP, GAP);
     private final Label emptyMessage = new Label("Nenhum campeão encontrado.");
 
     /** Campeão → célula, na ordem alfabética do catálogo. */
-    private final Map<Champion, Node> cells = new LinkedHashMap<>();
+    private final Map<Champion, Cell> cells = new LinkedHashMap<>();
+
+    private Predicate<Champion> unavailable = champion -> false;
+    private String unavailableLabel = "";
+    private Consumer<Champion> onPick = champion -> { };
+    private Champion highlighted;
 
     public ChampionPickerPane() {
         super(8);
 
-        search.setPromptText("Buscar campeão");
+        search.setPromptText("Buscar campeão · Enter escolhe o destacado · Esc fecha");
         search.textProperty().addListener((observable, before, now) -> applyFilter());
+        search.setOnAction(event -> pickHighlighted()); // Enter no campo de busca
 
         grid.setPrefTileWidth(CELL_WIDTH);
         ScrollPane scroll = new ScrollPane(grid);
-        scroll.setFitToWidth(true); // a grade quebra linha na largura da janela
+        scroll.setFitToWidth(true); // a grade quebra linha na largura do painel
         scroll.getStyleClass().add("champion-grid");
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
@@ -54,38 +71,49 @@ public class ChampionPickerPane extends VBox {
         emptyMessage.setVisible(false);
         emptyMessage.setManaged(false);
 
-        getChildren().addAll(search, classChips(), emptyMessage, scroll);
+        FlowPane chips = new FlowPane(4, 4);
+        allClasses = chip("Todos", null);
+        chips.getChildren().add(allClasses);
+        for (ChampionClass championClass : ChampionClass.values()) {
+            chips.getChildren().add(chip(championClass.displayName(), championClass));
+        }
+        classFilter.selectToggle(allClasses);
+        Toggles.keepSelection(classFilter);
+        classFilter.selectedToggleProperty().addListener((observable, previous, current) -> applyFilter());
+
+        getChildren().addAll(search, chips, emptyMessage, scroll);
     }
 
     /** Monta as células do catálogo. Chamado quando o catálogo termina de carregar. */
     public void setCatalog(ChampionCatalog catalog, ChampionIconLoader iconLoader) {
         cells.clear();
         for (Champion champion : catalog.champions()) {
-            cells.put(champion, cell(champion, catalog.version(), iconLoader));
+            cells.put(champion, new Cell(champion, catalog.version(), iconLoader));
         }
         applyFilter();
     }
 
-    /** Chips "Todos" + uma por classe. Sempre há exatamente uma selecionada. */
-    private FlowPane classChips() {
-        List<ToggleButton> chips = new ArrayList<>();
-        chips.add(chip("Todos", null));
-        for (ChampionClass championClass : ChampionClass.values()) {
-            chips.add(chip(championClass.displayName(), championClass));
-        }
-        classFilter.selectToggle(chips.getFirst());
+    /**
+     * Prepara o seletor para um novo uso: limpa a busca, volta para "Todos" e
+     * aplica a regra de indisponível desta tela.
+     *
+     * @param unavailable      quais campeões não podem ser escolhidos agora
+     * @param unavailableLabel texto no lugar do nome deles ("Na pool")
+     * @param onPick           o que fazer com o campeão escolhido
+     */
+    public void prepare(Predicate<Champion> unavailable, String unavailableLabel, Consumer<Champion> onPick) {
+        this.unavailable = unavailable;
+        this.unavailableLabel = unavailableLabel;
+        this.onPick = onPick;
+        search.clear();
+        classFilter.selectToggle(allClasses);
+        cells.values().forEach(Cell::refreshAvailability);
+        applyFilter();
+    }
 
-        classFilter.selectedToggleProperty().addListener((observable, previous, current) -> {
-            if (current == null) {
-                previous.setSelected(true); // clicar na chip já ativa não deixa o filtro vazio
-                return;
-            }
-            applyFilter();
-        });
-
-        FlowPane row = new FlowPane(4, 4);
-        row.getChildren().addAll(chips);
-        return row;
+    /** Coloca o cursor na busca (chamar depois que o painel estiver na tela). */
+    public void focusSearch() {
+        search.requestFocus();
     }
 
     private ToggleButton chip(String text, ChampionClass championClass) {
@@ -96,16 +124,6 @@ public class ChampionPickerPane extends VBox {
         return chip;
     }
 
-    private Node cell(Champion champion, String version, ChampionIconLoader iconLoader) {
-        Label name = new Label(champion.name());
-        name.getStyleClass().add("champion-cell-name");
-        name.setMaxWidth(CELL_WIDTH); // nomes longos terminam em "…"
-
-        VBox cell = new VBox(4, new ChampionIcon(champion, version, iconLoader, ICON_SIZE), name);
-        cell.setAlignment(Pos.TOP_CENTER);
-        return cell;
-    }
-
     private void applyFilter() {
         ChampionClass selectedClass = (ChampionClass) classFilter.getSelectedToggle().getUserData();
         Predicate<Champion> byClass = selectedClass == null
@@ -113,14 +131,62 @@ public class ChampionPickerPane extends VBox {
                 : ChampionSearch.byClass(selectedClass);
         Predicate<Champion> filter = ChampionSearch.byText(search.getText()).and(byClass);
 
-        List<Node> visible = cells.entrySet().stream()
-                .filter(entry -> filter.test(entry.getKey()))
-                .map(Map.Entry::getValue)
-                .toList();
-        grid.getChildren().setAll(visible);
+        List<Champion> visible = new ArrayList<>();
+        for (Champion champion : cells.keySet()) {
+            if (filter.test(champion)) {
+                visible.add(champion);
+            }
+        }
+        grid.getChildren().setAll(visible.stream().map(champion -> cells.get(champion).node).toList());
+
+        // Destaca o primeiro disponível: é ele que o Enter escolhe
+        highlight(visible.stream().filter(unavailable.negate()).findFirst());
 
         boolean nothingFound = visible.isEmpty() && !cells.isEmpty();
         emptyMessage.setVisible(nothingFound);
         emptyMessage.setManaged(nothingFound);
+    }
+
+    private void highlight(Optional<Champion> champion) {
+        if (highlighted != null && cells.containsKey(highlighted)) {
+            cells.get(highlighted).node.pseudoClassStateChanged(HIGHLIGHTED, false);
+        }
+        highlighted = champion.orElse(null);
+        champion.ifPresent(c -> cells.get(c).node.pseudoClassStateChanged(HIGHLIGHTED, true));
+    }
+
+    private void pickHighlighted() {
+        if (highlighted != null) {
+            onPick.accept(highlighted);
+        }
+    }
+
+    /** Uma célula da grade: ícone + nome (ou o texto de indisponível). */
+    private final class Cell {
+        private final Champion champion;
+        private final VBox node;
+        private final Label name;
+
+        Cell(Champion champion, String version, ChampionIconLoader iconLoader) {
+            this.champion = champion;
+            name = new Label(champion.name());
+            name.getStyleClass().add("champion-cell-name");
+            name.setMaxWidth(CELL_WIDTH); // nomes longos terminam em "…"
+
+            node = new VBox(4, new ChampionIcon(champion, version, iconLoader, ICON_SIZE), name);
+            node.setAlignment(Pos.TOP_CENTER);
+            node.getStyleClass().add("picker-cell");
+            node.setOnMouseClicked(event -> {
+                if (!unavailable.test(champion)) {
+                    onPick.accept(champion);
+                }
+            });
+        }
+
+        void refreshAvailability() {
+            boolean blocked = unavailable.test(champion);
+            node.setDisable(blocked); // :disabled no CSS esmaece a célula
+            name.setText(blocked ? unavailableLabel : champion.name());
+        }
     }
 }
