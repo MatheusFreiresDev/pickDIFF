@@ -1,0 +1,534 @@
+/*
+ * Tema do PickDiff: identidade "Violeta tático" (docs/identidade.md).
+ *
+ * Os tokens -pd-* são "looked-up colors": definidos em .root e usados
+ * pelo nome em qualquer regra abaixo.
+ */
+
+/*
+ * Fontes embutidas (licença OFL, textos em fonts/OFL-*.txt).
+ * Atenção: no JavaFX cada peso estático é uma FAMÍLIA própria
+ * ("Inter", "Inter Medium", "Inter SemiBold"). Para trocar o peso, troque
+ * a família. -fx-font-weight criaria um negrito falso a partir da Regular.
+ */
+@font-face { src: url("fonts/Inter-Regular.ttf"); }
+@font-face { src: url("fonts/Inter-Medium.ttf"); }
+@font-face { src: url("fonts/Inter-SemiBold.ttf"); }
+@font-face { src: url("fonts/ChakraPetch-SemiBold.ttf"); }
+
+.root {
+    /* --- Tokens da identidade --- */
+    -pd-bg: #0F1016;
+    -pd-surface: #181A23;
+    -pd-surface-hover: #1F2230;
+    -pd-border: #262938;
+    -pd-border-strong: #646A82;
+    -pd-text: #E6E8EF;
+    -pd-text-muted: #8A8FA3;
+    -pd-accent: #7C5CFF;
+    -pd-accent-strong: #6A4BEB;
+    -pd-accent-text: #9B85FF;
+    -pd-positive: #3DDC97;
+    -pd-negative: #FF5C7A;
+    -pd-warning: #FFB547;
+
+    /*
+     * --- Ponte com o tema padrão do JavaFX (Modena) ---
+     * O Modena calcula as cores dos controles a partir destas variáveis.
+     * Redefinindo-as, todos os controles padrão (campos, botões, menus,
+     * tooltips) já nascem no tema escuro, sem estilizar um por um.
+     */
+    -fx-base: -pd-surface;
+    -fx-background: -pd-bg;
+    -fx-control-inner-background: -pd-bg;
+    -fx-accent: -pd-accent-strong;
+    -fx-focus-color: -pd-accent;
+    -fx-faint-focus-color: transparent;
+    -fx-text-base-color: -pd-text;
+    -fx-text-background-color: -pd-text;
+    -fx-text-inner-color: -pd-text;
+
+    -fx-background-color: -pd-bg;
+    -fx-font-family: "Inter";
+    -fx-font-size: 14px;
+}
+
+/* --- Barra lateral --- */
+
+.sidebar {
+    -fx-background-color: -pd-surface;
+    -fx-border-color: -pd-border;
+    -fx-border-width: 0 1 0 0;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.nav-button:hover {
+    -fx-background-color: -pd-surface-hover;
+}
+
+/*
+ * Item ativo: duas camadas de fundo. A primeira (violeta) fica inteira;
+ * a segunda começa 3 px à direita. O que sobra da primeira vira a faixa
+ * de 3 px à esquerda do mockup.
+ * A segunda camada precisa ser opaca (senão o violeta de baixo apareceria
+ * no botão todo): #282547 = 16% de -pd-accent misturado sobre -pd-surface.
+ */
+.nav-button:selected {
+    -fx-background-color: -pd-accent, #282547;
+    -fx-background-insets: 0, 0 0 0 3;
+    -fx-background-radius: 8, 0 8 8 0;
+}
+
+/* Ícones SVG: só contorno, como no mockup */
+.nav-button .icon {
+    -fx-fill: transparent;
+    -fx-stroke: -pd-text-muted;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.nav-button:hover .icon {
+    -fx-stroke: -pd-text;
+}
+
+.nav-button:selected .icon {
+    -fx-stroke: -pd-accent;
+}
+
+/* "Sempre no topo" é um interruptor, não um destino: sem fundo quando ligado */
+.pin-button:selected {
+    -fx-background-color: transparent;
+}
+
+.pin-button:selected:hover {
+    -fx-background-color: -pd-surface-hover;
+}
+
+/* --- Telas --- */
+
+.screen-title {
+    -fx-font-family: "Chakra Petch SemiBold";
+    -fx-font-size: 24px;
+}
+
+.text-muted {
+    -fx-text-fill: -pd-text-muted;
+}
+
+.section-label {
+    -fx-font-family: "Inter Medium";
+    -fx-text-fill: -pd-text-muted;
+    -fx-font-size: 11px;
+}
+
+.status-warning {
+    -fx-text-fill: -pd-warning;
+}
+
+.status-error {
+    -fx-text-fill: -pd-negative;
+}
+
+/* --- Ícone de campeão --- */
+
+.champion-icon {
+    -fx-background-color: -pd-surface-hover;
+    -fx-background-radius: 6;
+}
+
+.champion-initials {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+.champion-cell-name {
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* --- Seletor: busca e chips --- */
+
+.text-field {
+    -fx-background-color: -pd-border-strong, -pd-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: -pd-text;
+    -fx-prompt-text-fill: -pd-text-muted;
+    -fx-padding: 7 10;
+}
+
+.text-field:focused {
+    -fx-background-color: -pd-accent, -pd-surface;
+    -fx-background-insets: 0, 2;
+}
+
+.chip {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-background-color: -pd-border-strong, -pd-bg;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-padding: 3 9;
+    -fx-cursor: hand;
+}
+
+.chip:hover {
+    -fx-text-fill: -pd-text;
+}
+
+.chip:selected {
+    -fx-text-fill: white;
+    -fx-background-color: -pd-accent-strong;
+    -fx-background-insets: 0;
+}
+
+/* --- Barra de rolagem escura (vale para o app todo) --- */
+
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: -pd-border-strong;
+    -fx-background-insets: 2;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: -pd-text-muted;
+}
+
+/* Sem as setas nas pontas, como nos apps atuais */
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button,
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: "";
+}
+
+/* Grade rolável sem o fundo e a borda claros do Modena */
+.champion-grid,
+.champion-grid > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+/* --- Pool (mockup, quadro 3) --- */
+
+.pool-group-header {
+    -fx-padding: 0 0 4 0;
+}
+
+.pool-group-header .label {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+.pool-row {
+    -fx-min-height: 38px;
+    -fx-padding: 3 6;
+    -fx-background-radius: 6;
+}
+
+.pool-row:hover,
+.pool-row:focus-within {
+    -fx-background-color: -pd-surface-hover;
+}
+
+/* Na linha, ações e informação ocupam o mesmo lugar: uma aparece, a outra some.
+   Opacidade em vez de visible: os botões continuam alcançáveis pelo Tab, e
+   :focus-within mostra as ações quando um deles recebe o foco do teclado. */
+.pool-row .row-actions {
+    -fx-opacity: 0;
+}
+
+.pool-row:hover .row-actions,
+.pool-row:focus-within .row-actions {
+    -fx-opacity: 1;
+}
+
+.pool-row:hover .row-info,
+.pool-row:focus-within .row-info {
+    -fx-opacity: 0;
+}
+
+.row-button {
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 2 8;
+}
+
+.row-button:hover {
+    -fx-text-fill: -pd-text;
+}
+
+.row-button-danger,
+.row-button-danger:hover {
+    -fx-text-fill: -pd-negative;
+}
+
+/* Vermelho escurecido: -pd-negative como fundo de texto branco daria ~2,9:1.
+   #C7314F dá ~5,3:1; o hover escurece (~6,3:1) em vez de clarear. */
+.button.button-danger {
+    -fx-text-fill: white;
+    -fx-background-color: #C7314F;
+    -fx-background-insets: 0;
+}
+
+.button.button-danger:hover {
+    -fx-background-color: #B42A46;
+}
+
+.button.button-danger:focused {
+    -fx-background-color: -pd-negative, #C7314F;
+    -fx-background-insets: 0, 2;
+}
+
+.pool-row-name {
+    -fx-font-size: 13px;
+}
+
+.pool-empty-lane {
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 6;
+    -fx-border-color: -pd-border;
+    -fx-border-style: dashed;
+    -fx-border-radius: 6;
+}
+
+.lane-tag {
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 1 7;
+    -fx-border-color: -pd-border-strong;
+    -fx-border-radius: 6;
+}
+
+.empty-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 16px;
+}
+
+.legend-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* Medidor em pontos (DotMeter) */
+.dot-meter {
+    -fx-alignment: center-left;
+}
+
+.dot,
+.dot-filled {
+    -fx-min-width: 7px;
+    -fx-min-height: 7px;
+    -fx-max-width: 7px;
+    -fx-max-height: 7px;
+    -fx-background-radius: 3.5;
+    /* border-strong, e não border: o ponto vazio carrega informação (o nível),
+       então precisa de contraste 3:1 com o fundo, como os contornos de controle */
+    -fx-background-color: -pd-border-strong;
+}
+
+.dot-filled {
+    -fx-background-color: -pd-accent;
+}
+
+/* --- Botões --- */
+
+.button {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text;
+    -fx-background-color: -pd-border-strong, -pd-bg;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-padding: 5 12;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: -pd-border-strong, -pd-surface-hover;
+}
+
+.button-primary {
+    -fx-text-fill: white;
+    -fx-background-color: -pd-accent-strong;
+    -fx-background-insets: 0;
+}
+
+.button-primary:hover {
+    -fx-background-color: -pd-accent;
+}
+
+.button:focused {
+    -fx-background-color: -pd-accent, -pd-bg;
+    -fx-background-insets: 0, 2;
+}
+
+.button-primary:focused {
+    -fx-background-color: -pd-accent-text, -pd-accent-strong;
+    -fx-background-insets: 0, 2;
+}
+
+.button:disabled,
+.chip:disabled {
+    -fx-opacity: 0.35;
+}
+
+.hyperlink {
+    -fx-text-fill: -pd-accent-text;
+    -fx-padding: 0 0 0 4;
+    -fx-border-color: transparent;
+}
+
+.hyperlink:visited {
+    -fx-text-fill: -pd-accent-text;
+}
+
+/* --- Painel sobreposto (mockup, quadros 4 e 5) --- */
+
+.panel-veil {
+    -fx-background-color: rgba(5, 6, 10, 0.65);
+}
+
+.panel {
+    -fx-background-color: -pd-border, -pd-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 12, 11;
+    -fx-padding: 14;
+}
+
+.panel-title {
+    -fx-font-family: "Chakra Petch SemiBold";
+    -fx-font-size: 18px;
+}
+
+.panel-close {
+    -fx-background-color: transparent;
+    -fx-text-fill: -pd-text-muted;
+    -fx-font-size: 14px;
+    -fx-padding: 2 6;
+}
+
+.panel-close:hover {
+    -fx-text-fill: -pd-text;
+    -fx-background-color: -pd-surface-hover;
+}
+
+/* Célula do seletor: o Enter escolhe a destacada */
+.picker-cell {
+    -fx-cursor: hand;
+}
+
+.picker-cell:highlighted .champion-icon {
+    -fx-border-color: -pd-accent;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 7;
+}
+
+.picker-cell:highlighted .champion-cell-name {
+    -fx-text-fill: -pd-text;
+}
+
+.picker-cell:disabled {
+    -fx-opacity: 0.35;
+}
+
+/* Formulário */
+.form-champion-name {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 16px;
+}
+
+.field-label {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* Controle segmentado (domínio): botões colados, cantos só nas pontas */
+.segment {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-background-color: -pd-border-strong, -pd-bg;
+    -fx-background-insets: 0, 1 1 1 0;
+    -fx-background-radius: 0;
+    -fx-padding: 7 0;
+    -fx-cursor: hand;
+}
+
+.segment:hover {
+    -fx-text-fill: -pd-text;
+}
+
+.segmented > .segment:first-child {
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6 0 0 6;
+}
+
+.segmented > .segment:last-child {
+    -fx-background-radius: 0 6 6 0;
+}
+
+.segment:selected {
+    -fx-text-fill: white;
+    -fx-background-color: -pd-accent-strong;
+    -fx-background-insets: 0;
+}
+
+/* --- Draft --- */
+
+.suggestion-card {
+    -fx-background-color: -pd-border, -pd-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 10;
+}
+
+.reason-positive { -fx-text-fill: -pd-positive; -fx-font-size: 12px; }
+.reason-negative { -fx-text-fill: -pd-negative; -fx-font-size: 12px; }
+.reason-warning  { -fx-text-fill: -pd-warning;  -fx-font-size: 12px; }
+
+.draft-slot {
+    -fx-font-size: 12px;
+    -fx-padding: 3 6;
+    -fx-graphic-text-gap: 8;
+    -fx-min-height: 36px;
+}
+
+.profile-line {
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 4 0 0 0;
+}
+
+.legal-notice {
+    -fx-text-fill: -pd-text-muted;
+    -fx-font-size: 12px;
+}
+
+/* --- Controles padrão --- */
+
+.tooltip {
+    -fx-background-color: -pd-surface-hover;
+    -fx-background-radius: 6;
+    -fx-text-fill: -pd-text;
+    -fx-font-size: 12px;
+}

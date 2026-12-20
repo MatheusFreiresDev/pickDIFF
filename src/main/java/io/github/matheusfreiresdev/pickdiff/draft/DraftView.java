@@ -1,0 +1,298 @@
+package io.github.matheusfreiresdev.pickdiff.draft;
+
+import io.github.matheusfreiresdev.pickdiff.analysis.PickSuggester;
+import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion;
+import io.github.matheusfreiresdev.pickdiff.analysis.TeamProfile;
+import io.github.matheusfreiresdev.pickdiff.attributes.AttributesCatalog;
+import io.github.matheusfreiresdev.pickdiff.attributes.ChampionAttributes;
+import io.github.matheusfreiresdev.pickdiff.champion.Champion;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalog;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionIcon;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionPickerPane;
+import io.github.matheusfreiresdev.pickdiff.champion.Lane;
+import io.github.matheusfreiresdev.pickdiff.pool.Mastery;
+import io.github.matheusfreiresdev.pickdiff.pool.Pool;
+import io.github.matheusfreiresdev.pickdiff.ui.DotMeter;
+import io.github.matheusfreiresdev.pickdiff.ui.PanelLayer;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Consumer;
+import javafx.application.Platform;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+
+/**
+ * Tela de draft, versão mínima: o jogador monta os times clicando nos slots e
+ * vê a composição e até 3 sugestões da própria pool, cada uma com o porquê.
+ *
+ * <p>Fica para depois (já previsto no design): atalhos de teclado, bans e a
+ * dedução das rotas inimigas (H4b).
+ */
+public class DraftView extends VBox {
+
+    private static final int ALLY_SLOTS = 4; // você é o quinto
+    private static final int ENEMY_SLOTS = 5;
+    private static final double SLOT_ICON = 28;
+    private static final double SUGGESTION_ICON = 36;
+
+    private final ChampionCatalogService catalogService;
+    private final ChampionIconLoader iconLoader;
+    private final Pool pool;
+    private final AttributesCatalog attributes;
+    private final PickSuggester suggester;
+    private final PanelLayer panels;
+
+    /** Estado do draft: ids dos campeões, null = slot vazio. */
+    private final String[] allies = new String[ALLY_SLOTS];
+    private final String[] enemies = new String[ENEMY_SLOTS];
+    private final ToggleGroup myLane = new ToggleGroup();
+
+    private final ChampionPickerPane picker = new ChampionPickerPane();
+    private final VBox suggestionsBox = new VBox(8);
+    private final VBox allyColumn = new VBox(4);
+    private final VBox enemyColumn = new VBox(4);
+    private final Label allyProfile = new Label();
+    private final Label enemyProfile = new Label();
+
+    public DraftView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader, Pool pool,
+                     AttributesCatalog attributes, PanelLayer panels) {
+        super(12);
+        this.catalogService = catalogService;
+        this.iconLoader = iconLoader;
+        this.pool = pool;
+        this.attributes = attributes;
+        this.suggester = new PickSuggester(attributes);
+        this.panels = panels;
+
+        Label title = new Label("Draft");
+        title.getStyleClass().add("screen-title");
+        Button clear = new Button("Limpar");
+        clear.setOnAction(event -> clearDraft());
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox header = new HBox(title, spacer, clear);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        // Sua rota: opcional. Sem rota, as sugestões olham a pool inteira.
+        FlowPane laneChips = new FlowPane(4, 4);
+        for (Lane lane : Lane.values()) {
+            ToggleButton chip = new ToggleButton(lane.displayName());
+            chip.setUserData(lane);
+            chip.setToggleGroup(myLane);
+            chip.getStyleClass().add("chip");
+            laneChips.getChildren().add(chip);
+        }
+        myLane.selectedToggleProperty().addListener((observable, before, now) -> refresh());
+
+        allyProfile.getStyleClass().add("profile-line");
+        enemyProfile.getStyleClass().add("profile-line");
+        allyProfile.setWrapText(true);
+        enemyProfile.setWrapText(true);
+        HBox.setHgrow(allyColumn, Priority.ALWAYS);
+        HBox.setHgrow(enemyColumn, Priority.ALWAYS);
+        allyColumn.setMaxWidth(Double.MAX_VALUE);
+        enemyColumn.setMaxWidth(Double.MAX_VALUE);
+        allyColumn.setPrefWidth(0); // as duas colunas dividem a largura por igual
+        enemyColumn.setPrefWidth(0);
+        HBox teams = new HBox(10, allyColumn, enemyColumn);
+
+        Label footer = new Label("Atributos curados: " + attributes.size() + " campeões · "
+                + attributes.reviewedPatch());
+        footer.getStyleClass().add("legend-label");
+        footer.setWrapText(true);
+
+        VBox content = new VBox(12,
+                section("Sua rota (opcional)"), laneChips,
+                section("Sugestões da sua pool"), suggestionsBox,
+                teams, footer);
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("champion-grid");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        getChildren().addAll(header, scroll);
+
+        catalogService.catalogProperty().addListener((observable, before, now) -> {
+            picker.setCatalog(now, iconLoader);
+            refresh();
+        });
+        // A pool pode ter mudado na outra tela: recalcula sempre que o Draft volta a aparecer
+        sceneProperty().addListener((observable, before, now) -> {
+            if (now != null) {
+                refresh();
+            }
+        });
+        refresh();
+    }
+
+    private void refresh() {
+        ChampionCatalog catalog = catalogService.catalogProperty().get();
+        allyColumn.getChildren().setAll(columnHeader("Seu time"));
+        for (int i = 0; i < ALLY_SLOTS; i++) {
+            int index = i;
+            allyColumn.getChildren().add(slot(allies[i], catalog, id -> setSlot(allies, index, id)));
+        }
+        allyColumn.getChildren().add(allyProfile);
+        enemyColumn.getChildren().setAll(columnHeader("Inimigos"));
+        for (int i = 0; i < ENEMY_SLOTS; i++) {
+            int index = i;
+            enemyColumn.getChildren().add(slot(enemies[i], catalog, id -> setSlot(enemies, index, id)));
+        }
+        enemyColumn.getChildren().add(enemyProfile);
+
+        allyProfile.setText(profileText(TeamProfile.of(picked(allies), attributes)));
+        enemyProfile.setText(profileText(TeamProfile.of(picked(enemies), attributes)));
+        showSuggestions(catalog);
+    }
+
+    private void showSuggestions(ChampionCatalog catalog) {
+        if (pool.isEmpty()) {
+            suggestionsBox.getChildren().setAll(muted("Adicione campeões na Pool para receber sugestões."));
+            return;
+        }
+        Optional<Lane> lane = Optional.ofNullable(myLane.getSelectedToggle()).map(t -> (Lane) t.getUserData());
+        List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), pool, lane);
+        if (suggestions.isEmpty()) {
+            suggestionsBox.getChildren().setAll(muted("Nenhum campeão da sua pool disponível para esta rota."));
+            return;
+        }
+        suggestionsBox.getChildren().setAll(suggestions.stream().map(s -> suggestionCard(s, catalog)).toList());
+    }
+
+    private Node suggestionCard(Suggestion suggestion, ChampionCatalog catalog) {
+        String id = suggestion.entry().championId();
+        Optional<Champion> champion = catalog == null ? Optional.empty() : catalog.find(id);
+        Node icon = champion.<Node>map(c -> new ChampionIcon(c, catalog.version(), iconLoader, SUGGESTION_ICON))
+                .orElseGet(() -> new ChampionIcon(id, SUGGESTION_ICON));
+        Label name = new Label(champion.map(Champion::name).orElse(id));
+        name.getStyleClass().add("pool-row-name");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox top = new HBox(10, icon, name, spacer,
+                new DotMeter(suggestion.entry().mastery().level(), Mastery.values().length));
+        top.setAlignment(Pos.CENTER_LEFT);
+
+        VBox card = new VBox(6, top);
+        for (Suggestion.Reason reason : suggestion.reasons()) {
+            // Símbolo + cor: o significado não depende só da cor (identidade.md)
+            String symbol = switch (reason.kind()) {
+                case POSITIVE -> "+ ";
+                case NEGATIVE -> "− ";
+                case WARNING -> "! ";
+            };
+            Label line = new Label(symbol + reason.text());
+            line.setWrapText(true);
+            line.getStyleClass().add("reason-" + reason.kind().name().toLowerCase());
+            card.getChildren().add(line);
+        }
+        card.getStyleClass().add("suggestion-card");
+        return card;
+    }
+
+    /** Um slot: vazio mostra "+ Escolher"; preenchido mostra o campeão e um ✕ para limpar. */
+    private Node slot(String championId, ChampionCatalog catalog, Consumer<String> setter) {
+        Button pick = new Button();
+        pick.getStyleClass().add("draft-slot");
+        pick.setMaxWidth(Double.MAX_VALUE);
+        pick.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(pick, Priority.ALWAYS);
+        pick.setDisable(catalog == null); // sem catálogo não há o que escolher
+        pick.setOnAction(event -> openPicker(setter));
+
+        if (championId == null) {
+            pick.setText("+ Escolher");
+            return pick;
+        }
+        Optional<Champion> champion = catalog == null ? Optional.empty() : catalog.find(championId);
+        pick.setText(champion.map(Champion::name).orElse(championId));
+        pick.setGraphic(champion.<Node>map(c -> new ChampionIcon(c, catalog.version(), iconLoader, SLOT_ICON))
+                .orElseGet(() -> new ChampionIcon(championId, SLOT_ICON)));
+        if (attributes.find(championId).isEmpty()) {
+            pick.setText(pick.getText() + " !"); // aviso: fora da base curada
+        }
+
+        Button clear = new Button("✕");
+        clear.getStyleClass().add("panel-close");
+        clear.setAccessibleText("Limpar slot");
+        clear.setOnAction(event -> setter.accept(null));
+        HBox row = new HBox(2, pick, clear);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
+    }
+
+    private void openPicker(Consumer<String> setter) {
+        List<String> taken = picked(allies);
+        taken.addAll(picked(enemies));
+        picker.prepare(champion -> taken.contains(champion.id()), "No draft", champion -> {
+            setter.accept(champion.id());
+            panels.close();
+        });
+        VBox.setVgrow(picker, Priority.ALWAYS);
+        panels.open(new VBox(12, PanelLayer.header("Escolher campeão", panels::close), picker));
+        Platform.runLater(picker::focusSearch);
+    }
+
+    private void setSlot(String[] team, int index, String championId) {
+        team[index] = championId;
+        refresh();
+    }
+
+    private void clearDraft() {
+        Arrays.fill(allies, null);
+        Arrays.fill(enemies, null);
+        myLane.selectToggle(null);
+        refresh();
+    }
+
+    /** "AD 67 · AP 33 · CC 4 · Iniciação 3/3", mais o aviso de quem ficou de fora. */
+    private String profileText(TeamProfile profile) {
+        if (profile.withData() == 0 && profile.missing().isEmpty()) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder();
+        if (profile.withData() > 0) {
+            int ad = profile.physicalPercent();
+            text.append("AD ").append(ad).append(" · AP ").append(100 - ad)
+                    .append("\nCC ").append(profile.totalCc())
+                    .append(" · Iniciação ").append(profile.maxEngage()).append("/").append(ChampionAttributes.MAX_LEVEL);
+        }
+        if (!profile.missing().isEmpty()) {
+            text.append(text.isEmpty() ? "" : "\n").append("! Sem dados: ").append(String.join(", ", profile.missing()));
+        }
+        return text.toString();
+    }
+
+    private static List<String> picked(String[] team) {
+        return Arrays.stream(team).filter(Objects::nonNull).collect(java.util.stream.Collectors.toList());
+    }
+
+    private static Label section(String text) {
+        Label label = new Label(text.toUpperCase());
+        label.getStyleClass().add("section-label");
+        return label;
+    }
+
+    private static Label columnHeader(String text) {
+        return section(text);
+    }
+
+    private static Label muted(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("text-muted");
+        label.setWrapText(true);
+        return label;
+    }
+}

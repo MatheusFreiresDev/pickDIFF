@@ -36,24 +36,24 @@
 
 > O dashboard saiu do MVP (não há estatísticas sem a Riot API) e volta com a Etapa 07. O catálogo virou um componente seletor, sem tela própria.
 
-### 03 — Estrutura desktop · 0/5
-- [ ] Configurar JavaFX e Maven
-- [ ] Criar janela independente
-- [ ] Implementar navegação
-- [ ] Aplicar tema visual
-- [ ] Configurar gerenciamento de telas
+### 03 — Estrutura desktop · 5/5 ✅
+- [x] Configurar JavaFX e Maven
+- [x] Criar janela independente
+- [x] Implementar navegação
+- [x] Aplicar tema visual
+- [x] Configurar gerenciamento de telas
 
-### 04 — Dados dos campeões · 0/4
-- [ ] Integrar Data Dragon (versão + lista em pt_BR)
-- [ ] Cache local por versão
-- [ ] Exibir imagens e informações
-- [ ] Implementar busca e filtros
+### 04 — Dados dos campeões · 4/4 ✅
+- [x] Integrar Data Dragon (versão + lista em pt_BR)
+- [x] Cache local por versão
+- [x] Exibir imagens e informações
+- [x] Implementar busca e filtros
 
-### 05 — Pool de campeões · 0/4
-- [ ] Cadastrar campeões (rota principal/secundária, domínio)
-- [ ] Organizar por rota
-- [ ] Persistir localmente
-- [ ] Editar e remover campeões
+### 05 — Pool de campeões · 4/4 ✅
+- [x] Cadastrar campeões (rota principal/secundária, domínio)
+- [x] Organizar por rota
+- [x] Persistir localmente
+- [x] Editar e remover campeões
 
 ### 05b — Base de atributos curada · 0/4 *(nova)*
 - [ ] Definir o formato do arquivo (atributos + rotas)
