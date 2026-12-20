@@ -242,8 +242,58 @@
     -fx-background-radius: 6;
 }
 
-.pool-row:hover {
+.pool-row:hover,
+.pool-row:focus-within {
     -fx-background-color: -pd-surface-hover;
+}
+
+/* Na linha, ações e informação ocupam o mesmo lugar: uma aparece, a outra some.
+   Opacidade em vez de visible: os botões continuam alcançáveis pelo Tab, e
+   :focus-within mostra as ações quando um deles recebe o foco do teclado. */
+.pool-row .row-actions {
+    -fx-opacity: 0;
+}
+
+.pool-row:hover .row-actions,
+.pool-row:focus-within .row-actions {
+    -fx-opacity: 1;
+}
+
+.pool-row:hover .row-info,
+.pool-row:focus-within .row-info {
+    -fx-opacity: 0;
+}
+
+.row-button {
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 2 8;
+}
+
+.row-button:hover {
+    -fx-text-fill: -pd-text;
+}
+
+.row-button-danger,
+.row-button-danger:hover {
+    -fx-text-fill: -pd-negative;
+}
+
+/* Vermelho escurecido: -pd-negative como fundo de texto branco daria ~2,9:1.
+   #C7314F dá ~5,3:1; o hover escurece (~6,3:1) em vez de clarear. */
+.button.button-danger {
+    -fx-text-fill: white;
+    -fx-background-color: #C7314F;
+    -fx-background-insets: 0;
+}
+
+.button.button-danger:hover {
+    -fx-background-color: #B42A46;
+}
+
+.button.button-danger:focused {
+    -fx-background-color: -pd-negative, #C7314F;
+    -fx-background-insets: 0, 2;
 }
 
 .pool-row-name {

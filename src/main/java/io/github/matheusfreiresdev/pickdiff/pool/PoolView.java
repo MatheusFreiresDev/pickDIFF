@@ -14,6 +14,7 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -24,6 +25,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -149,16 +151,37 @@ public class PoolView extends VBox {
         name.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(name, Priority.ALWAYS);
 
-        HBox row = new HBox(10, icon, name);
-        row.getStyleClass().add("pool-row");
-        row.setAlignment(Pos.CENTER_LEFT);
+        // Informação: "+ rota secundária" e o domínio
+        HBox info = new HBox(10);
+        info.setAlignment(Pos.CENTER_RIGHT);
+        info.getStyleClass().add("row-info");
         entry.secondaryLane().ifPresent(lane -> {
             Label tag = new Label("+ " + lane.displayName());
             tag.getStyleClass().add("lane-tag");
-            row.getChildren().add(tag);
+            info.getChildren().add(tag);
         });
-        DotMeter mastery = new DotMeter(entry.mastery().level(), Mastery.values().length);
-        row.getChildren().add(mastery);
+        info.getChildren().add(new DotMeter(entry.mastery().level(), Mastery.values().length));
+
+        // Ações: no mesmo lugar, aparecem no lugar da informação (mockup, quadro 3).
+        // Quem troca uma pela outra é o CSS, com :hover e :focus-within; assim os
+        // botões continuam alcançáveis pelo Tab, o que não aconteceria com setVisible(false).
+        Button edit = new Button("Editar");
+        edit.getStyleClass().add("row-button");
+        edit.setOnAction(event -> champion.ifPresent(c -> openEditForm(c, entry)));
+        edit.setDisable(champion.isEmpty()); // sem catálogo não há como montar o formulário
+        Button remove = new Button("Remover");
+        remove.getStyleClass().addAll("row-button", "row-button-danger");
+        remove.setOnAction(event -> confirmRemoval(entry, name.getText()));
+        HBox actions = new HBox(6, edit, remove);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        actions.getStyleClass().add("row-actions");
+
+        StackPane trailing = new StackPane(info, actions);
+        trailing.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox row = new HBox(10, icon, name, trailing);
+        row.getStyleClass().add("pool-row");
+        row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
 
@@ -174,31 +197,80 @@ public class PoolView extends VBox {
 
     /** Passo 2: rotas e domínio (mockup, quadro 5). */
     private void openForm(Champion champion, Optional<Lane> suggestedLane) {
-        ChampionCatalog catalog = catalogService.catalogProperty().get();
-        PoolEntryForm form = new PoolEntryForm(champion, catalog.version(), iconLoader,
+        showForm("Adicionar à pool", new PoolEntryForm(champion, version(), iconLoader,
                 suggestedLane, Optional.empty(), Mastery.COMFORTABLE,
-                this::addToPool, panels::close);
+                entry -> saveChange(next -> next.add(entry)), panels::close));
+    }
+
+    /** O mesmo formulário, já preenchido com o que está na pool. */
+    private void openEditForm(Champion champion, PoolEntry current) {
+        showForm("Editar na pool", new PoolEntryForm(champion, version(), iconLoader,
+                Optional.of(current.mainLane()), current.secondaryLane(), current.mastery(),
+                entry -> saveChange(next -> next.update(entry)), panels::close));
+    }
+
+    private void showForm(String title, PoolEntryForm form) {
         VBox.setVgrow(form, Priority.ALWAYS);
-        panels.open(new VBox(18, PanelLayer.header("Adicionar à pool", panels::close), form));
+        panels.open(new VBox(18, PanelLayer.header(title, panels::close), form));
+    }
+
+    /** Confirmação pequena, no próprio painel: remover é a única ação que perde dados. */
+    private void confirmRemoval(PoolEntry entry, String championName) {
+        Label question = new Label("Remover " + championName + " da pool?");
+        question.getStyleClass().add("form-champion-name");
+        Label detail = new Label("As rotas e o domínio dele serão apagados. Você pode adicioná-lo de novo depois.");
+        detail.getStyleClass().add("text-muted");
+        detail.setWrapText(true);
+        Label error = new Label();
+        error.getStyleClass().add("status-error");
+        error.setWrapText(true);
+        error.setManaged(false);
+
+        Button cancel = new Button("Cancelar");
+        cancel.setCancelButton(true);
+        cancel.setOnAction(event -> panels.close());
+        Button remove = new Button("Remover");
+        remove.getStyleClass().add("button-danger");
+        remove.setOnAction(event -> {
+            if (!saveChange(next -> next.remove(entry.championId()))) {
+                error.setText("Não foi possível salvar a pool no disco. Tente de novo.");
+                error.setManaged(true);
+            }
+        });
+        HBox buttons = new HBox(8, cancel, remove);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox dialog = new VBox(12, question, detail, error, buttons);
+        dialog.setMaxHeight(Region.USE_PREF_SIZE); // do tamanho do conteúdo, não da tela inteira
+        panels.open(dialog);
+        // Foco no "Cancelar": um Enter distraído não apaga nada
+        Platform.runLater(cancel::requestFocus);
     }
 
     /**
-     * Adiciona e salva no disco na hora. Se o disco falhar, desfaz na memória:
-     * a tela nunca mostra algo que não foi salvo.
+     * Toda mudança na pool passa por aqui. A mudança é aplicada primeiro numa
+     * cópia, e a cópia é que vai para o disco. Só se der certo a mudança é
+     * repetida na pool da tela: ela nunca mostra algo que não foi salvo, e não
+     * é preciso "desfazer" nada se o disco falhar.
      *
-     * @return false se não conseguiu salvar (o formulário continua aberto com o erro)
+     * @return false se não conseguiu salvar (o painel continua aberto com o erro)
      */
-    private boolean addToPool(PoolEntry entry) {
-        pool.add(entry);
+    private boolean saveChange(Consumer<Pool> change) {
+        Pool next = new Pool(pool.entries());
+        change.accept(next);
         try {
-            poolStore.save(pool);
+            poolStore.save(next);
         } catch (UncheckedIOException e) {
-            pool.remove(entry.championId());
             return false;
         }
+        change.accept(pool);
         panels.close();
         refresh();
         return true;
+    }
+
+    private String version() {
+        return catalogService.catalogProperty().get().version();
     }
 
     private Node emptyState() {
