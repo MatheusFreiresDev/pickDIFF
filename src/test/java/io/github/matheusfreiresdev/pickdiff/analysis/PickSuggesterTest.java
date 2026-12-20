@@ -57,6 +57,42 @@ class PickSuggesterTest {
     }
 
     @Test
+    @DisplayName("caso real do print: time 62% AP sem tendência extrema ainda recebe justificativas")
+    void moderateTeamStillGetsReasons() {
+        // Shen, Veigar, Sivir e Nami, simplificados: 1,5 de 4 físico = AD 38 · AP 62; iniciação máxima 2
+        AttributesCatalog attributes = new AttributesCatalog(List.of(
+                attr("Shen", Lane.TOP, DamageType.MIXED, 2, 2),
+                attr("Veigar", Lane.MID, DamageType.AP, 2, 0),
+                attr("Sivir", Lane.BOTTOM, DamageType.AD, 0, 1),
+                attr("Nami", Lane.SUPPORT, DamageType.AP, 2, 1),
+                attr("Vi", Lane.JUNGLE, DamageType.AD, 2, 3)), "teste");
+        Pool pool = new Pool(List.of(PoolEntry.of("Vi", Lane.JUNGLE, Mastery.MAIN)));
+
+        Suggestion vi = new PickSuggester(attributes)
+                .suggest(List.of("Shen", "Veigar", "Sivir", "Nami"), List.of(), pool, Optional.of(Lane.JUNGLE))
+                .getFirst();
+
+        assertTrue(hasReason(vi, Kind.POSITIVE, "mais equilibrado (AD 50 · AP 50)"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "melhor iniciação do time (3/3)"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "Traz bastante controle"));
+    }
+
+    @Test
+    @DisplayName("time sem nenhum campeão de início de jogo valoriza quem é forte cedo")
+    void complementsScaling() {
+        AttributesCatalog attributes = new AttributesCatalog(List.of(
+                new ChampionAttributes("Late1", List.of(Lane.MID), DamageType.AP, 0, 0, Scaling.LATE),
+                new ChampionAttributes("Late2", List.of(Lane.BOTTOM), DamageType.AD, 0, 0, Scaling.LATE),
+                new ChampionAttributes("Early", List.of(Lane.JUNGLE), DamageType.MIXED, 0, 0, Scaling.EARLY)), "teste");
+        Pool pool = new Pool(List.of(PoolEntry.of("Early", Lane.JUNGLE, Mastery.COMFORTABLE)));
+
+        Suggestion only = new PickSuggester(attributes)
+                .suggest(List.of("Late1", "Late2"), List.of(), pool, Optional.empty()).getFirst();
+
+        assertTrue(hasReason(only, Kind.POSITIVE, "início de jogo"));
+    }
+
+    @Test
     @DisplayName("domínio pesa: Main vence Aprendendo quando a composição empata")
     void masteryWeighs() {
         Pool pool = new Pool(List.of(

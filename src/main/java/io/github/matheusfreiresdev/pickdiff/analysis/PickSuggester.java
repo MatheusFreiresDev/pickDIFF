@@ -4,7 +4,7 @@ import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion.Kind;
 import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion.Reason;
 import io.github.matheusfreiresdev.pickdiff.attributes.AttributesCatalog;
 import io.github.matheusfreiresdev.pickdiff.attributes.ChampionAttributes;
-import io.github.matheusfreiresdev.pickdiff.attributes.DamageType;
+import io.github.matheusfreiresdev.pickdiff.attributes.Scaling;
 import io.github.matheusfreiresdev.pickdiff.champion.Lane;
 import io.github.matheusfreiresdev.pickdiff.pool.Mastery;
 import io.github.matheusfreiresdev.pickdiff.pool.Pool;
@@ -34,14 +34,20 @@ public class PickSuggester {
     // porque um campeão que você joga bem costuma valer mais que um "encaixe".
     static final int POINTS_PER_MASTERY_LEVEL = 2;
     static final int SECONDARY_LANE_PENALTY = 1;
-    static final int BALANCES_DAMAGE = 3;
+    static final int BALANCES_DAMAGE = 3;   // corrige um time desequilibrado
+    static final int IMPROVES_DAMAGE = 2;   // aproxima de 50/50 um time que já estava ok
     static final int SKEWS_DAMAGE = 2;
-    static final int ADDS_ENGAGE = 2;
+    static final int ADDS_ENGAGE = 2;       // o time não tinha iniciação
+    static final int IMPROVES_ENGAGE = 1;   // o time tinha, mas este inicia melhor
     static final int ADDS_CC = 1;
+    static final int COMPLEMENTS_SCALING = 1;
 
-    /** A partir de quantos aliados com dados faz sentido falar em "time muito AD". */
+    /** A partir de quantos aliados com dados faz sentido falar em tendência do time. */
     static final int MIN_ALLIES_FOR_DAMAGE_RULE = 2;
     static final double SKEWED_SHARE = 0.7;
+    /** Mudança mínima (em fração) para dizer que o dano ficou "mais equilibrado". */
+    static final double BALANCE_STEP = 0.05;
+    static final int LOW_TEAM_CC = 3;
 
     private final AttributesCatalog attributes;
 
@@ -99,32 +105,86 @@ public class PickSuggester {
         }
         ChampionAttributes champion = found.get();
 
-        // Equilíbrio de dano: só depois que o time já tem uma tendência clara
-        if (team.withData() >= MIN_ALLIES_FOR_DAMAGE_RULE) {
-            boolean teamTooPhysical = team.physicalShare() >= SKEWED_SHARE;
-            boolean teamTooMagic = team.physicalShare() <= 1 - SKEWED_SHARE;
-            if (teamTooPhysical && champion.damage() == DamageType.AP) {
-                score += BALANCES_DAMAGE;
-                reasons.add(new Reason(Kind.POSITIVE, "Equilibra o dano: seu time está muito AD"));
-            } else if (teamTooMagic && champion.damage() == DamageType.AD) {
-                score += BALANCES_DAMAGE;
-                reasons.add(new Reason(Kind.POSITIVE, "Equilibra o dano: seu time está muito AP"));
-            } else if (teamTooPhysical && champion.damage() == DamageType.AD) {
-                score -= SKEWS_DAMAGE;
-                reasons.add(new Reason(Kind.NEGATIVE, "Deixa o time ainda mais AD"));
-            } else if (teamTooMagic && champion.damage() == DamageType.AP) {
-                score -= SKEWS_DAMAGE;
-                reasons.add(new Reason(Kind.NEGATIVE, "Deixa o time ainda mais AP"));
-            }
-        }
-        if (team.maxEngage() < 2 && champion.engage() >= 2) {
-            score += ADDS_ENGAGE;
-            reasons.add(new Reason(Kind.POSITIVE, "Adiciona iniciação, que falta ao time"));
-        }
-        if (team.totalCc() < 3 && champion.cc() >= 2) {
-            score += ADDS_CC;
-            reasons.add(new Reason(Kind.POSITIVE, "Adiciona controle de grupo"));
-        }
+        score += damageRule(champion, team, reasons);
+        score += engageRule(champion, team, reasons);
+        score += ccRule(champion, team, reasons);
+        score += scalingRule(champion, team, reasons);
         return new Suggestion(entry, score, reasons);
+    }
+
+    /**
+     * Compara o dano do time antes e depois deste campeão: aproximar de 50/50
+     * é bom; empurrar para 70% ou mais de um tipo é ruim (fácil de itemizar contra).
+     */
+    private int damageRule(ChampionAttributes champion, TeamProfile team, List<Reason> reasons) {
+        if (team.withData() == 0) {
+            return 0; // sem aliados ainda não há o que equilibrar
+        }
+        double before = team.physicalShare();
+        double after = (before * team.withData() + champion.damage().physicalShare()) / (team.withData() + 1);
+        double distanceBefore = Math.abs(before - 0.5);
+        double distanceAfter = Math.abs(after - 0.5);
+        String split = " (AD " + Math.round(after * 100) + " · AP " + Math.round((1 - after) * 100) + ")";
+        boolean skewedBefore = team.withData() >= MIN_ALLIES_FOR_DAMAGE_RULE && distanceBefore >= SKEWED_SHARE - 0.5;
+        boolean skewedAfter = distanceAfter >= SKEWED_SHARE - 0.5;
+        String side = before >= 0.5 ? "AD" : "AP";
+
+        if (distanceAfter < distanceBefore - BALANCE_STEP) {
+            if (skewedBefore) {
+                reasons.add(new Reason(Kind.POSITIVE, "Equilibra o dano: seu time está muito " + side + split));
+                return BALANCES_DAMAGE;
+            }
+            reasons.add(new Reason(Kind.POSITIVE, "Deixa o dano mais equilibrado" + split));
+            return IMPROVES_DAMAGE;
+        }
+        if (skewedAfter && distanceAfter >= distanceBefore) {
+            String newSide = after >= 0.5 ? "AD" : "AP";
+            reasons.add(new Reason(Kind.NEGATIVE, (skewedBefore ? "Deixa o time ainda mais " : "Deixa o time muito ")
+                    + newSide + split));
+            return -SKEWS_DAMAGE;
+        }
+        return 0;
+    }
+
+    private int engageRule(ChampionAttributes champion, TeamProfile team, List<Reason> reasons) {
+        if (champion.engage() < 2 || champion.engage() <= team.maxEngage()) {
+            return 0;
+        }
+        if (team.maxEngage() < 2) {
+            reasons.add(new Reason(Kind.POSITIVE, "Adiciona iniciação, que falta ao time"));
+            return ADDS_ENGAGE;
+        }
+        reasons.add(new Reason(Kind.POSITIVE, "Vira a melhor iniciação do time ("
+                + champion.engage() + "/" + ChampionAttributes.MAX_LEVEL + ")"));
+        return IMPROVES_ENGAGE;
+    }
+
+    private int ccRule(ChampionAttributes champion, TeamProfile team, List<Reason> reasons) {
+        if (champion.cc() < 2) {
+            return 0;
+        }
+        if (team.totalCc() < LOW_TEAM_CC) {
+            reasons.add(new Reason(Kind.POSITIVE, "Adiciona controle de grupo, que falta ao time"));
+            return ADDS_CC;
+        }
+        // Informativo: o time já tem controle, então não pesa na nota
+        reasons.add(new Reason(Kind.POSITIVE, "Traz bastante controle de grupo"));
+        return 0;
+    }
+
+    /** Um time só de "fim de jogo" sofre no início, e vice-versa. */
+    private int scalingRule(ChampionAttributes champion, TeamProfile team, List<Reason> reasons) {
+        if (team.withData() < MIN_ALLIES_FOR_DAMAGE_RULE) {
+            return 0;
+        }
+        if (champion.scaling() == Scaling.EARLY && team.scaling().get(Scaling.EARLY) == 0) {
+            reasons.add(new Reason(Kind.POSITIVE, "Dá pressão no início de jogo, que falta ao time"));
+            return COMPLEMENTS_SCALING;
+        }
+        if (champion.scaling() == Scaling.LATE && team.scaling().get(Scaling.LATE) == 0) {
+            reasons.add(new Reason(Kind.POSITIVE, "Dá força no fim de jogo, que falta ao time"));
+            return COMPLEMENTS_SCALING;
+        }
+        return 0;
     }
 }
