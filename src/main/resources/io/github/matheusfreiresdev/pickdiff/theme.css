@@ -136,6 +136,27 @@
     -fx-text-fill: -pd-negative;
 }
 
+/* --- Ícone de campeão --- */
+
+.champion-icon {
+    -fx-background-color: -pd-surface-hover;
+    -fx-background-radius: 6;
+}
+
+.champion-initials {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 13px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* Grade rolável sem o fundo e a borda claros do Modena */
+.champion-grid,
+.champion-grid > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
 .legal-notice {
     -fx-text-fill: -pd-text-muted;
     -fx-font-size: 12px;

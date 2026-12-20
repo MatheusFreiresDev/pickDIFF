@@ -152,6 +152,11 @@ class ChampionCatalogLoaderTest {
             return championsJson;
         }
 
+        @Override
+        public byte[] fetchIcon(String version, String imageFile) {
+            throw new UnsupportedOperationException("o catálogo não baixa ícones");
+        }
+
         private void requireOnline() {
             if (!online) {
                 throw new DataDragonException("sem conexão (simulado)");

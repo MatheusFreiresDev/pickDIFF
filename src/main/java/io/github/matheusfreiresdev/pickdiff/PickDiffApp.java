@@ -5,6 +5,7 @@ import io.github.matheusfreiresdev.pickdiff.app.WindowBounds;
 import io.github.matheusfreiresdev.pickdiff.app.WindowStateStore;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCache;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.DataDragonClient;
 import java.nio.file.Path;
 import java.util.List;
@@ -34,9 +35,10 @@ public class PickDiffApp extends Application {
         // Antes da MainWindow: o botão "sempre no topo" lê o estado atual da janela
         stage.setAlwaysOnTop(windowState.loadAlwaysOnTop());
 
-        ChampionCatalogLoader catalogLoader =
-                new ChampionCatalogLoader(new DataDragonClient(), new ChampionCache(cacheDirectory()));
-        MainWindow root = new MainWindow(stage, windowState, catalogLoader);
+        DataDragonClient dataDragon = new DataDragonClient();
+        ChampionCache cache = new ChampionCache(cacheDirectory());
+        MainWindow root = new MainWindow(stage, windowState,
+                new ChampionCatalogLoader(dataDragon, cache), new ChampionIconLoader(dataDragon, cache));
 
         Scene scene = new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT);
         scene.getStylesheets().add(PickDiffApp.class.getResource("theme.css").toExternalForm());

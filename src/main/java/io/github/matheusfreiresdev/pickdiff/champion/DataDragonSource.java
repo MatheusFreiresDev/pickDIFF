@@ -13,4 +13,7 @@ public interface DataDragonSource {
 
     /** Conteúdo do champion.json da versão pedida. */
     String fetchChampions(String version);
+
+    /** Bytes do ícone de um campeão ("Nocturne.png"). */
+    byte[] fetchIcon(String version, String imageFile);
 }

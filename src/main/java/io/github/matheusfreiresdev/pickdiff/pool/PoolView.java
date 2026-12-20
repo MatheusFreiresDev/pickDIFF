@@ -2,9 +2,14 @@ package io.github.matheusfreiresdev.pickdiff.pool;
 
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalog;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionIcon;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import javafx.concurrent.Task;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -13,13 +18,19 @@ import javafx.scene.layout.VBox;
  */
 public class PoolView extends VBox {
 
+    private static final double ICON_SIZE = 48;
+    private static final double GRID_GAP = 8;
+
     private final ChampionCatalogLoader catalogLoader;
+    private final ChampionIconLoader iconLoader;
     private final Label status = new Label();
     private final Button retry = new Button("Tentar de novo");
+    private final TilePane grid = new TilePane(GRID_GAP, GRID_GAP);
 
-    public PoolView(ChampionCatalogLoader catalogLoader) {
+    public PoolView(ChampionCatalogLoader catalogLoader, ChampionIconLoader iconLoader) {
         super(12);
         this.catalogLoader = catalogLoader;
+        this.iconLoader = iconLoader;
 
         Label title = new Label("Pool");
         title.getStyleClass().add("screen-title");
@@ -27,7 +38,13 @@ public class PoolView extends VBox {
         status.setWrapText(true);
         retry.setOnAction(event -> loadCatalog());
 
-        getChildren().addAll(title, status, retry);
+        // Provisório: na Etapa 05 a grade vira o seletor de campeões
+        ScrollPane scroll = new ScrollPane(grid);
+        scroll.setFitToWidth(true); // a grade quebra linha na largura da janela
+        scroll.getStyleClass().add("champion-grid");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+
+        getChildren().addAll(title, status, retry, scroll);
         loadCatalog();
     }
 
@@ -38,6 +55,7 @@ public class PoolView extends VBox {
     private void loadCatalog() {
         showStatus("Carregando campeões…", "text-muted");
         retry.setVisible(false);
+        retry.setManaged(false); // invisível e sem ocupar espaço
 
         Task<ChampionCatalog> task = new Task<>() {
             @Override
@@ -62,11 +80,16 @@ public class PoolView extends VBox {
         } else {
             showStatus(count + " campeões · versão " + catalog.version(), "text-muted");
         }
+
+        grid.getChildren().setAll(catalog.champions().stream()
+                .map(champion -> new ChampionIcon(champion, catalog.version(), iconLoader, ICON_SIZE))
+                .toList());
     }
 
     private void showError() {
         showStatus("Não foi possível baixar os campeões. Verifique sua conexão com a internet.", "status-error");
         retry.setVisible(true);
+        retry.setManaged(true);
     }
 
     private void showStatus(String text, String styleClass) {

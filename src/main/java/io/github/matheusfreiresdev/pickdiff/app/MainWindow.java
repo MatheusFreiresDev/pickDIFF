@@ -2,6 +2,7 @@ package io.github.matheusfreiresdev.pickdiff.app;
 
 import io.github.matheusfreiresdev.pickdiff.about.AboutView;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.draft.DraftView;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolView;
 import java.util.EnumMap;
@@ -37,11 +38,12 @@ public class MainWindow extends BorderPane {
     private final Map<Screen, Node> views = new EnumMap<>(Screen.class);
     private final ToggleGroup navigation = new ToggleGroup();
 
-    public MainWindow(Stage stage, WindowStateStore windowState, ChampionCatalogLoader catalogLoader) {
+    public MainWindow(Stage stage, WindowStateStore windowState,
+                      ChampionCatalogLoader catalogLoader, ChampionIconLoader iconLoader) {
         // Todas as telas nascem aqui, já na abertura: assim a Pool começa a
         // carregar os campeões antes mesmo de o usuário abri-la.
         for (Screen screen : Screen.values()) {
-            views.put(screen, createView(screen, catalogLoader));
+            views.put(screen, createView(screen, catalogLoader, iconLoader));
         }
 
         ToggleButton draft = navButton(Screen.DRAFT);
@@ -120,10 +122,10 @@ public class MainWindow extends BorderPane {
         setCenter(views.get(screen));
     }
 
-    private static Node createView(Screen screen, ChampionCatalogLoader catalogLoader) {
+    private static Node createView(Screen screen, ChampionCatalogLoader catalogLoader, ChampionIconLoader iconLoader) {
         Node view = switch (screen) {
             case DRAFT -> new DraftView();
-            case POOL -> new PoolView(catalogLoader);
+            case POOL -> new PoolView(catalogLoader, iconLoader);
             case ABOUT -> new AboutView();
         };
         BorderPane.setMargin(view, new Insets(16, 12, 16, 12));

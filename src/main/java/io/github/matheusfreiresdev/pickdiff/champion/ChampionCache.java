@@ -48,19 +48,44 @@ public class ChampionCache {
     /** Salva o JSON de uma versão e apaga as versões antigas. */
     public void save(String version, String json) {
         try {
-            Path dir = root.resolve(version);
-            Files.createDirectories(dir);
-
-            // Escreve num arquivo temporário e só depois renomeia: se o app fechar
-            // no meio da escrita, o champion.json antigo continua inteiro.
-            Path temp = dir.resolve(FILE_NAME + ".tmp");
-            Files.writeString(temp, json, StandardCharsets.UTF_8);
-            Files.move(temp, dir.resolve(FILE_NAME), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-
+            writeAtomically(root.resolve(version).resolve(FILE_NAME), json.getBytes(StandardCharsets.UTF_8));
             deleteVersionsOtherThan(version);
         } catch (IOException e) {
             throw new UncheckedIOException("Não foi possível salvar o cache em " + root, e);
         }
+    }
+
+    /** Ícone já salvo desta versão, se existir. */
+    public Optional<Path> findIcon(String version, String imageFile) {
+        Path icon = iconPath(version, imageFile);
+        return Files.isRegularFile(icon) ? Optional.of(icon) : Optional.empty();
+    }
+
+    /** Salva um ícone e devolve onde ele ficou. */
+    public Path saveIcon(String version, String imageFile, byte[] png) {
+        Path icon = iconPath(version, imageFile);
+        try {
+            writeAtomically(icon, png);
+            return icon;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Não foi possível salvar o ícone " + icon, e);
+        }
+    }
+
+    private Path iconPath(String version, String imageFile) {
+        // Os ícones ficam dentro da pasta da versão: somem junto quando ela for apagada
+        return root.resolve(version).resolve("img").resolve(imageFile);
+    }
+
+    /**
+     * Escreve num arquivo temporário e só depois renomeia: se o app fechar
+     * no meio da escrita, o arquivo antigo continua inteiro.
+     */
+    private static void writeAtomically(Path target, byte[] content) throws IOException {
+        Files.createDirectories(target.getParent());
+        Path temp = target.resolveSibling(target.getFileName() + ".tmp");
+        Files.write(temp, content);
+        Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     private void deleteVersionsOtherThan(String version) throws IOException {

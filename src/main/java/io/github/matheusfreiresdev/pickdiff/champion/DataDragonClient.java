@@ -38,16 +38,22 @@ public class DataDragonClient implements DataDragonSource {
         return get(BASE_URL + "/cdn/" + version + "/data/" + LANGUAGE + "/champion.json");
     }
 
-    /** Endereço do ícone de um campeão (o download fica com o JavaFX, na 4.3). */
-    public static String iconUrl(String version, Champion champion) {
-        return BASE_URL + "/cdn/" + version + "/img/champion/" + champion.imageFile();
+    /** Ícone quadrado de um campeão (PNG). */
+    @Override
+    public byte[] fetchIcon(String version, String imageFile) {
+        return send(BASE_URL + "/cdn/" + version + "/img/champion/" + imageFile, HttpResponse.BodyHandlers.ofByteArray());
     }
 
     private String get(String url) {
+        // UTF-8 explícito: os nomes têm acentos ("Poço de Sangue")
+        return send(url, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    /** O BodyHandler decide como ler a resposta: como texto ou como bytes. */
+    private <T> T send(String url, HttpResponse.BodyHandler<T> bodyHandler) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).GET().build();
         try {
-            // UTF-8 explícito: os nomes têm acentos ("Poço de Sangue")
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<T> response = http.send(request, bodyHandler);
             if (response.statusCode() != 200) {
                 throw new DataDragonException("Data Dragon respondeu " + response.statusCode() + " para " + url);
             }
