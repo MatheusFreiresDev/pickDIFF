@@ -27,12 +27,14 @@
 - [x] Pesquisar documentação e políticas da Riot → [pesquisa-riot.md](pesquisa-riot.md)
 - [x] Criar repositório GitHub → [MatheusFreiresDev/pickDIFF](https://github.com/MatheusFreiresDev/pickDIFF)
 
-### 02 — Design da aplicação · 0/5
-- [ ] Desenhar dashboard
-- [ ] Desenhar sidebar e navegação
-- [ ] Desenhar tela de pool
-- [ ] Desenhar tela de análise de draft
-- [ ] Desenhar tela Sobre (aviso legal)
+### 02 — Design da aplicação · 5/5 ✅
+- [x] 2.1 Arquitetura de informação e fluxos → [design/fluxos.md](design/fluxos.md)
+- [x] 2.2 Wireframes (Draft, Pool, Sobre, seletor de campeões, navegação) → [design/wireframes.html](design/wireframes.html)
+- [x] 2.3 Componentes e controles JavaFX correspondentes → [design/componentes.md](design/componentes.md)
+- [x] 2.4 Mockups em alta fidelidade (HTML) → [design/mockups.html](design/mockups.html)
+- [x] 2.5 Validação contra os critérios de aceite → [design/validacao.md](design/validacao.md)
+
+> O dashboard saiu do MVP (não há estatísticas sem a Riot API) e volta com a Etapa 07. O catálogo virou um componente seletor, sem tela própria.
 
 ### 03 — Estrutura desktop · 0/5
 - [ ] Configurar JavaFX e Maven

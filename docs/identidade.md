@@ -37,7 +37,8 @@ Os nomes dos tokens viram variáveis CSS no JavaFX (os *looked-up colors*, defin
 | `-pd-bg` | `#0F1016` | Fundo da janela |
 | `-pd-surface` | `#181A23` | Cards, painéis, sidebar |
 | `-pd-surface-hover` | `#1F2230` | Hover em itens e linhas |
-| `-pd-border` | `#262938` | Bordas e divisores |
+| `-pd-border` | `#262938` | Bordas **decorativas**: cards e divisores |
+| `-pd-border-strong` | `#646A82` | Contorno de **controles**: campos, chips, botões secundários (≥ 3:1) |
 | `-pd-text` | `#E6E8EF` | Texto principal |
 | `-pd-text-muted` | `#8A8FA3` | Texto secundário, rótulos |
 
@@ -47,8 +48,14 @@ Os nomes dos tokens viram variáveis CSS no JavaFX (os *looked-up colors*, defin
 |---|---|---|
 | `-pd-accent` | `#7C5CFF` | Destaque: item ativo da navegação, seleção, foco, bordas de destaque |
 | `-pd-accent-strong` | `#6A4BEB` | **Fundo** de botões e selos com texto branco |
+| `-pd-accent-text` | `#9B85FF` | **Texto** violeta: selos com contorno, links, marcações |
 
-> Por que dois violetas? Texto branco sobre `#7C5CFF` tem contraste ≈ 4,3:1, abaixo do mínimo de 4,5:1 (WCAG AA) para texto pequeno. Sobre `#6A4BEB`, o contraste é ≈ 5,5:1. Por isso, use `accent` para linhas e bordas e `accent-strong` para fundos com texto.
+> Por que três violetas? O contraste depende do **par** de cores e do **uso**:
+> - `#7C5CFF` passa como borda ou indicador (4,4:1, o mínimo para não-texto é 3:1), mas **falha como texto** (4,0–4,4:1, o mínimo é 4,5:1).
+> - Texto branco sobre `#6A4BEB` tem 5,5:1 → fundos com texto.
+> - `#9B85FF` sobre os fundos escuros tem 5,4–6,5:1 → texto violeta.
+>
+> Medido na tarefa 2.5 ([design/validacao.md](design/validacao.md)).
 
 ### Cores com significado (fixas, nunca usadas como decoração)
 
@@ -57,6 +64,15 @@ Os nomes dos tokens viram variáveis CSS no JavaFX (os *looked-up colors*, defin
 | `-pd-positive` | `#3DDC97` | Ponto positivo ("+ adiciona CC") |
 | `-pd-negative` | `#FF5C7A` | Ponto negativo ("− time só AD") |
 | `-pd-warning` | `#FFB547` | Aviso, dado ausente, rota "incerta" |
+
+### Cores de dados (gráficos)
+
+| Token | Hex | Uso |
+|---|---|---|
+| `-pd-data-ad` | `#D4D7E0` | Parte de dano físico na barra AD/AP |
+| `-pd-data-ap` | `#4FC3F7` | Parte de dano mágico na barra AD/AP |
+
+> Adicionadas na tarefa 2.4. Elas não podem competir com o violeta (marca) nem com as cores de significado. Por isso foram escolhidos um cinza-claro e um azul-céu, longe do azul-petróleo do cliente da Riot. A barra sempre mostra o texto "AD 60 · AP 40" junto.
 
 **Regra:** o significado nunca depende só da cor. Os pontos positivos sempre levam "+", os negativos "−" e os avisos um ícone. Assim a interface também funciona para quem tem daltonismo.
 

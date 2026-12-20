@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>PickDiff · Wireframes</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: #e9e9e9; color: #222; margin: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #555; margin: 0 0 24px; max-width: 900px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 40px; }
+  .fig { width: 480px; }
+  .fig h2 { font-size: 14px; margin: 0 0 8px; }
+  .win { width: 480px; height: 720px; background: #fff; border: 2px solid #333; display: flex; overflow: hidden; position: relative; }
+  .side { width: 56px; border-right: 1px solid #aaa; display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 8px; flex: none; }
+  .side .sp { flex: 1; }
+  .nav { width: 36px; height: 36px; border: 1px solid #999; border-radius: 6px; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+  .nav.on { background: #333; color: #fff; border-color: #333; }
+  .main { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; position: relative; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; }
+  .title { font-size: 16px; font-weight: 600; }
+  .lbl { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+  .row { display: flex; align-items: center; gap: 6px; font-size: 12px; min-height: 28px; }
+  .row .grow { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .img { width: 24px; height: 24px; border: 1px dashed #888; background: repeating-linear-gradient(45deg, #eee 0 4px, #fff 4px 8px); flex: none; border-radius: 3px; }
+  .img.l { width: 32px; height: 32px; }
+  .img.xl { width: 48px; height: 48px; }
+  .img.e { background: #fff; border-style: dotted; }
+  .chip { border: 1px solid #888; border-radius: 10px; padding: 1px 7px; font-size: 11px; white-space: nowrap; }
+  .chip.on { background: #333; color: #fff; border-color: #333; }
+  .chip.unc { border-style: dashed; }
+  .box { border: 1px solid #999; border-radius: 6px; padding: 8px; }
+  .input { border: 1px solid #666; border-radius: 4px; padding: 5px 7px; font-size: 12px; color: #888; }
+  .btn { border: 1px solid #333; border-radius: 4px; padding: 4px 10px; font-size: 12px; display: inline-block; }
+  .btn.pri { background: #333; color: #fff; }
+  .muted { color: #777; }
+  .small { font-size: 11px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sug { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .card { border: 1px solid #999; border-radius: 6px; padding: 6px; font-size: 11px; }
+  .card .nm { font-size: 12px; font-weight: 600; }
+  .bar { height: 8px; border: 1px solid #666; display: flex; flex: 1; }
+  .bar span { background: #999; } .bar span + span { background: #fff; }
+  .dots { letter-spacing: 1px; }
+  .n { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #c00; color: #fff; font-size: 10px; font-weight: 700; flex: none; }
+  .notes { font-size: 12px; color: #333; margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .notes li { display: flex; gap: 6px; margin: 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .tile { text-align: center; font-size: 10px; }
+  .tile .img { width: 48px; height: 48px; margin: 0 auto 2px; }
+  .tile.dis { opacity: .35; }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+  .seg { display: flex; } .seg span { border: 1px solid #888; padding: 4px 8px; font-size: 11px; } .seg span + span { border-left: none; } .seg .on { background: #333; color: #fff; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.25); }
+  .panel { position: absolute; inset: 24px 12px 12px; background: #fff; border: 1px solid #333; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .legend { font-size: 12px; background: #fff; border: 1px solid #bbb; border-radius: 6px; padding: 10px 14px; margin-bottom: 24px; max-width: 900px; }
+</style>
+</head>
+<body>
+
+<h1>PickDiff · Wireframes (baixa fidelidade)</h1>
+<p class="sub">Etapa 02 · Tarefa 2.2. Cada quadro tem o tamanho-alvo da janela, 480×720 px, e o conteúdo que passa da borda é cortado: se algo não aparece, não coube. Os campeões e os valores são <b>ilustrativos</b>, sem dados reais de atributos.</p>
+
+<div class="legend">
+  <b>Legenda:</b> área hachurada = imagem do campeão · <span class="chip on">chip escuro</span> = selecionado · <span class="chip unc">chip tracejado</span> = rota incerta · <span class="n">1</span> = anotação (lista abaixo do quadro)
+</div>
+
+<div class="frames">
+
+<!-- 1. DRAFT -->
+<div class="fig">
+  <h2>1 · Draft: cenário em andamento (tela inicial)</h2>
+  <div class="win">
+    <div class="side">
+      <div class="nav on">Draft</div><div class="nav">Pool</div><div class="sp"></div><div class="nav">Sobre</div><div class="nav" title="Sempre no topo">Topo</div>
+    </div>
+    <div class="main">
+      <div class="hdr"><span class="title">Draft</span><span class="btn small">Limpar · Ctrl+L</span></div>
+      <div class="row" style="gap:4px"><span class="n">1</span><span class="chip">Topo</span><span class="chip on">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+
+      <div class="box">
+        <div class="lbl" style="display:flex;gap:6px;align-items:center"><span class="n">2</span>Sugestões da sua pool · Caçador</div>
+        <div class="sug">
+          <div class="card"><div class="row" style="min-height:0"><div class="img l"></div><div><div class="nm">Sejuani</div><span class="chip">Main</span></div></div><div>+ adiciona iniciação</div><div>+ adiciona CC</div><div>− time segue AD</div></div>
+          <div class="card"><div class="row" style="min-height:0"><div class="img l"></div><div><div class="nm">Vi</div><span class="chip">Confortável</span></div></div><div>+ adiciona iniciação</div><div>− pouco CC</div></div>
+          <div class="card"><div class="row" style="min-height:0"><div class="img l"></div><div><div class="nm">Amumu</div><span class="chip">Aprendendo</span></div></div><div>+ adiciona dano AP</div><div>+ CC em área</div></div>
+        </div>
+      </div>
+
+      <div class="row box" style="padding:4px 8px"><span class="n">3</span><span class="grow">Bans · 6 de 10 · Ctrl+B</span><span class="muted">▸</span></div>
+
+      <div class="cols">
+        <div>
+          <div class="lbl">Aliados</div>
+          <div class="input"><span class="n" style="vertical-align:middle">4</span> Ctrl+1 · digite um campeão</div>
+          <div class="row"><div class="img"></div><span class="grow">Fizz</span><span class="chip">Meio</span></div>
+          <div class="row"><div class="img"></div><span class="grow">Blitzcrank</span><span class="chip">Suporte</span></div>
+          <div class="row"><div class="img"></div><span class="grow">Ezreal</span><span class="chip">Atirador</span></div>
+          <div class="row"><div class="img e"></div><span class="grow muted">Você</span><span class="chip on">Caçador</span></div>
+          <div class="row"><div class="img e"></div><span class="grow muted">vazio</span><span class="chip">Topo</span></div>
+        </div>
+        <div>
+          <div class="lbl">Inimigos</div>
+          <div class="input">Ctrl+2 · digite um campeão</div>
+          <div class="row" style="border:1px solid #333;border-radius:4px;padding:0 3px"><div class="img"></div><span class="grow">Nocturne <span class="n">5</span></span><span class="chip">Caçador</span></div>
+          <div class="row"><div class="img"></div><span class="grow">Xayah</span><span class="chip">Atirador</span></div>
+          <div class="row"><div class="img"></div><span class="grow">Morgana</span><span class="chip unc">Suporte?</span><span class="n">6</span></div>
+          <div class="row"><div class="img"></div><span class="grow">Azir</span><span class="chip">Meio 🔒</span></div>
+          <div class="row"><div class="img e"></div><span class="grow muted">vazio</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="lbl" style="display:flex;gap:6px;align-items:center"><span class="n">7</span>Composição · Aliados × Inimigos</div>
+        <div class="row" style="min-height:20px"><span style="width:70px">Dano AD/AP</span><div class="bar"><span style="width:60%"></span><span style="width:40%"></span></div><div class="bar"><span style="width:45%"></span><span style="width:55%"></span></div></div>
+        <div class="row" style="min-height:20px"><span style="width:70px">CC</span><span class="grow dots">●●○</span><span class="grow dots">●●●</span></div>
+        <div class="row" style="min-height:20px"><span style="width:70px">Iniciação</span><span class="grow dots">●○○</span><span class="grow dots">●●○</span></div>
+        <div class="row" style="min-height:20px"><span style="width:70px">Escala</span><span class="grow">meio</span><span class="grow">fim</span></div>
+        <div class="small">! Seu time tem pouca iniciação · regra: iniciação &lt; 2</div>
+      </div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><span class="n">1</span>Minha rota: fica salva entre os drafts (H4).</li>
+    <li><span class="n">2</span>Sugestões no topo, visíveis sem rolar (H6, D5). Até 3, com justificativas "+"/"−".</li>
+    <li><span class="n">3</span>Bans recolhidos: importam menos durante os picks (H4).</li>
+    <li><span class="n">4</span>Entrada pelo teclado: Enter coloca o campeão no próximo slot vazio (H4, D4).</li>
+    <li><span class="n">5</span>Provável oponente da minha rota, em destaque (H4b).</li>
+    <li><span class="n">6</span>Rota incerta = chip tracejado com "?". Clicar abre o menu de rotas. 🔒 = corrigida pelo jogador (H4b).</li>
+    <li><span class="n">7</span>Composição comparada lado a lado. Cada alerta mostra a regra que o gerou (H5).</li>
+  </ul>
+</div>
+
+<!-- 2. DRAFT VAZIO -->
+<div class="fig">
+  <h2>2 · Draft: primeira execução (pool vazia)</h2>
+  <div class="win">
+    <div class="side">
+      <div class="nav on">Draft</div><div class="nav">Pool</div><div class="sp"></div><div class="nav">Sobre</div><div class="nav">Topo</div>
+    </div>
+    <div class="main">
+      <div class="hdr"><span class="title">Draft</span><span class="btn small">Limpar · Ctrl+L</span></div>
+      <div class="row" style="gap:4px"><span class="chip">Topo</span><span class="chip">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+      <div class="box" style="text-align:center;padding:16px">
+        <div class="row" style="justify-content:center"><span class="n">1</span><b>Monte sua pool para receber sugestões</b></div>
+        <div class="small muted" style="margin:4px 0 8px">As sugestões usam só os campeões que você joga.</div>
+        <span class="btn pri">Ir para Pool</span>
+      </div>
+      <div class="row box" style="padding:4px 8px"><span class="grow">Bans · 0 de 10 · Ctrl+B</span><span class="muted">▸</span></div>
+      <div class="cols">
+        <div><div class="lbl">Aliados</div><div class="input">Ctrl+1 · digite um campeão</div>
+          <div class="row"><div class="img e"></div><span class="muted">vazio</span></div><div class="row"><div class="img e"></div><span class="muted">vazio</span></div><div class="row"><div class="img e"></div><span class="muted">vazio</span></div><div class="row"><div class="img e"></div><span class="muted">vazio</span></div></div>
+        <div><div class="lbl">Inimigos</div><div class="input">Ctrl+2 · digite um campeão</div>
+          <div class="row"><div class="img e"></div><span class="muted">vazio</span></div><div class="row"><div class="img e"></div><span class="muted">vazio</span></div><div class="row"><div class="img e"></div><span class="muted">vazio</span></div><div class="row"><div class="img e"></div><span class="muted">vazio</span></div><div class="row"><div class="img e"></div><span class="muted">vazio</span></div></div>
+      </div>
+      <div class="box small">
+        <div class="row" style="min-height:0;margin-bottom:4px"><span class="n">2</span><b>Atalhos</b></div>
+        Ctrl+1 aliados · Ctrl+2 inimigos · Ctrl+B bans<br>Enter adiciona · Esc limpa a busca · Ctrl+L limpa o draft
+      </div>
+      <div class="row small muted"><span class="n">3</span>Escolha sua rota acima para ver sugestões.</div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><span class="n">1</span>Estado vazio como convite, com uma ação clara (fluxo F1).</li>
+    <li><span class="n">2</span>Dica de atalhos só aparece enquanto o draft está vazio.</li>
+    <li><span class="n">3</span>Sem rota escolhida, não há sugestões. A análise de composição funciona mesmo assim.</li>
+  </ul>
+</div>
+
+<!-- 3. POOL -->
+<div class="fig">
+  <h2>3 · Pool</h2>
+  <div class="win">
+    <div class="side">
+      <div class="nav">Draft</div><div class="nav on">Pool</div><div class="sp"></div><div class="nav">Sobre</div><div class="nav">Topo</div>
+    </div>
+    <div class="main">
+      <div class="hdr"><span class="title">Pool · 6 campeões</span><span class="btn pri">+ Adicionar</span></div>
+      <div>
+        <div class="lbl">Topo · 0</div>
+        <div class="row muted small"><span class="n">1</span>Nenhum campeão nesta rota · <u>Adicionar</u></div>
+      </div>
+      <div>
+        <div class="lbl">Caçador · 3</div>
+        <div class="row"><div class="img"></div><span class="grow">Sejuani</span><span class="chip">+Topo</span><span class="dots" title="Main">●●●</span></div>
+        <div class="row" style="background:#f0f0f0"><div class="img"></div><span class="grow">Vi</span><span class="dots">●●○</span><span class="btn small">Editar</span><span class="btn small">Remover</span><span class="n">2</span></div>
+        <div class="row"><div class="img"></div><span class="grow">Amumu</span><span class="chip">+Suporte</span><span class="dots">●○○</span></div>
+      </div>
+      <div>
+        <div class="lbl">Meio · 1</div>
+        <div class="row"><div class="img"></div><span class="grow">Annie</span><span class="chip">+Suporte</span><span class="dots">●●○</span></div>
+      </div>
+      <div>
+        <div class="lbl">Atirador · 1</div>
+        <div class="row"><div class="img"></div><span class="grow">Caitlyn</span><span class="dots">●●●</span></div>
+      </div>
+      <div>
+        <div class="lbl">Suporte · 1</div>
+        <div class="row"><div class="img"></div><span class="grow">Braum</span><span class="dots">●●○</span></div>
+      </div>
+      <div class="small muted" style="margin-top:auto"><span class="n">3</span> ●●● Main · ●●○ Confortável · ●○○ Aprendendo</div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><span class="n">1</span>Agrupada pela rota principal. Rota vazia continua visível, com atalho para adicionar (H2).</li>
+    <li><span class="n">2</span>Ações aparecem no hover ou na seleção da linha. Remover pede confirmação.</li>
+    <li><span class="n">3</span>Domínio em pontos + legenda. O chip "+Rota" é a rota secundária.</li>
+  </ul>
+</div>
+
+<!-- 4. SELETOR -->
+<div class="fig">
+  <h2>4 · Seletor de campeões (painel sobre a Pool)</h2>
+  <div class="win">
+    <div class="side">
+      <div class="nav">Draft</div><div class="nav on">Pool</div><div class="sp"></div><div class="nav">Sobre</div><div class="nav">Topo</div>
+    </div>
+    <div class="main">
+      <div class="scrim"></div>
+      <div class="panel">
+        <div class="hdr"><span class="title">Adicionar campeão</span><span>✕</span></div>
+        <div class="input" style="color:#222"><span class="n" style="vertical-align:middle">1</span> a|</div>
+        <div class="row" style="gap:4px;flex-wrap:wrap"><span class="n">2</span><span class="chip on">Todos</span><span class="chip">Lutador</span><span class="chip">Mago</span><span class="chip">Tanque</span><span class="chip">Assassino</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+        <div class="grid">
+          <div class="tile"><div class="img"></div>Aatrox</div>
+          <div class="tile"><div class="img"></div>Ahri</div>
+          <div class="tile"><div class="img"></div>Akali</div>
+          <div class="tile"><div class="img"></div>Akshan</div>
+          <div class="tile"><div class="img"></div>Alistar</div>
+          <div class="tile dis"><div class="img"></div>Amumu<br>na pool</div>
+          <div class="tile"><div class="img"></div>Anivia</div>
+          <div class="tile dis"><div class="img"></div>Annie<br>na pool</div>
+          <div class="tile"><div class="img"></div>Aphelios</div>
+          <div class="tile"><div class="img"></div>Ashe</div>
+          <div class="tile"><div class="img"></div>Aurelion Sol</div>
+          <div class="tile"><div class="img"></div>Azir</div>
+          <div class="tile"><div class="img"></div>Bardo</div>
+          <div class="tile"><div class="img"></div>Bel'Veth</div>
+          <div class="tile"><div class="img"></div>…</div>
+        </div>
+        <div class="small muted" style="margin-top:auto"><span class="n">3</span> Enter escolhe o primeiro resultado · Esc fecha</div>
+      </div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><span class="n">1</span>Busca sem diferenciar maiúsculas nem acentos: "kaisa" encontra "Kai'Sa" (H1).</li>
+    <li><span class="n">2</span>Filtro por classe (as <code>tags</code> do Data Dragon, traduzidas por nós) (H1).</li>
+    <li><span class="n">3</span>Usável só pelo teclado. Indisponíveis aparecem esmaecidos, com o motivo.</li>
+  </ul>
+</div>
+
+<!-- 5. FORMULÁRIO -->
+<div class="fig">
+  <h2>5 · Adicionar / editar campeão na pool</h2>
+  <div class="win">
+    <div class="side">
+      <div class="nav">Draft</div><div class="nav on">Pool</div><div class="sp"></div><div class="nav">Sobre</div><div class="nav">Topo</div>
+    </div>
+    <div class="main">
+      <div class="scrim"></div>
+      <div class="panel" style="gap:16px">
+        <div class="hdr"><span class="title">Sejuani</span><span>✕</span></div>
+        <div class="row"><div class="img xl"></div><span class="muted small">Tanque · Lutador</span></div>
+        <div>
+          <div class="lbl">Rota principal *</div>
+          <div class="row" style="gap:4px"><span class="chip">Topo</span><span class="chip on">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+        </div>
+        <div>
+          <div class="lbl">Rota secundária</div>
+          <div class="row" style="gap:4px"><span class="chip">Nenhuma</span><span class="chip on">Topo</span><span class="chip muted" style="opacity:.4">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span><span class="n">1</span></div>
+        </div>
+        <div>
+          <div class="lbl">Domínio</div>
+          <div class="seg"><span>Aprendendo</span><span>Confortável</span><span class="on">Main</span></div>
+        </div>
+        <div class="row" style="margin-top:auto;justify-content:flex-end;gap:8px"><span class="n">2</span><span class="btn">Cancelar</span><span class="btn pri">Salvar</span></div>
+      </div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><span class="n">1</span>A rota secundária não pode ser igual à principal (aparece desabilitada) (H2).</li>
+    <li><span class="n">2</span>Salvar grava em disco na hora. O mesmo formulário serve para editar (H2).</li>
+  </ul>
+</div>
+
+<!-- 6. SOBRE -->
+<div class="fig">
+  <h2>6 · Sobre</h2>
+  <div class="win">
+    <div class="side">
+      <div class="nav">Draft</div><div class="nav">Pool</div><div class="sp"></div><div class="nav on">Sobre</div><div class="nav">Topo</div>
+    </div>
+    <div class="main" style="gap:16px">
+      <div class="title" style="font-size:22px">PickDiff</div>
+      <div class="small muted">Versão 0.1.0</div>
+      <div class="box small">
+        <div class="lbl"><span class="n">1</span> Dados</div>
+        Data Dragon: patch 16.23.1 · pt_BR<br>
+        Cache atualizado em 20/12/2026<br>
+        Atributos curados: revisados no patch 16.23 · 120 de 173 campeões
+      </div>
+      <div class="box small">
+        <div class="lbl">Atalhos</div>
+        Ctrl+1 aliados · Ctrl+2 inimigos · Ctrl+B bans<br>Enter adiciona · Esc limpa · Ctrl+L limpa o draft
+      </div>
+      <div class="small muted" style="margin-top:auto">
+        <div class="lbl"><span class="n">2</span> Aviso legal</div>
+        PickDiff isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+      </div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><span class="n">1</span>Mostra de onde vêm os dados e quantos campeões têm atributos curados (H3).</li>
+    <li><span class="n">2</span>Aviso legal obrigatório, legível e não escondido (H7).</li>
+  </ul>
+</div>
+
+<!-- 7. ERRO -->
+<div class="fig">
+  <h2>7 · Erro: sem internet e sem cache</h2>
+  <div class="win">
+    <div class="side">
+      <div class="nav on">Draft</div><div class="nav">Pool</div><div class="sp"></div><div class="nav">Sobre</div><div class="nav">Topo</div>
+    </div>
+    <div class="main">
+      <div class="center">
+        <div class="img xl e"></div>
+        <b>Não foi possível carregar os campeões</b>
+        <div class="small muted" style="max-width:280px">O PickDiff precisa de internet na primeira vez para baixar os dados do Data Dragon. Depois disso, ele funciona offline.</div>
+        <span class="btn pri"><span class="n" style="vertical-align:middle">1</span> Tentar de novo</span>
+      </div>
+      <div class="box small"><span class="n">2</span> Variação <b>com</b> cache: o app funciona normalmente e mostra no rodapé "Offline · dados do patch 16.22".</div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><span class="n">1</span>Diz o que houve e o que fazer, sem mensagem técnica (H1).</li>
+    <li><span class="n">2</span>Com cache, o problema é só um aviso discreto, não um bloqueio (RNF4).</li>
+  </ul>
+</div>
+
+</div>
+</body>
+</html>

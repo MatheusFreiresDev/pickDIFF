@@ -39,6 +39,8 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 ## 3. Histórias de usuário e critérios de aceite
 
 ### H1 — Catálogo de campeões
+> No MVP, o catálogo é um **componente seletor**, usado na Pool e no Draft, e não uma tela própria. O dashboard ficou fora do MVP.
+
 **Como** jogador, **quero** ver todos os campeões com ícone e nome **para** encontrá-los rapidamente.
 
 - [ ] Ao abrir o app, ele busca a versão mais recente em `versions.json` e a lista de campeões em pt_BR.
@@ -75,12 +77,13 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 - [ ] Escolho a minha rota.
 - [ ] Preencho até 4 aliados, cada um com a sua rota (o cliente mostra a rota dos aliados).
 - [ ] Preencho até 5 inimigos **sem informar a rota** (o cliente mostra só "Inimigo 1 a 5"). A rota é deduzida (H4b).
-- [ ] Marco até 5 bans por time, e os campeões banidos ficam indisponíveis.
+- [ ] Marco até 10 bans, sem separar por time (o banido fica indisponível para os dois lados, então o time não muda a análise). Os campeões banidos ficam indisponíveis.
 - [ ] Um campeão não pode aparecer em dois lugares ao mesmo tempo.
 - [ ] O draft incompleto é o caso normal (os picks são alternados), e a análise funciona com qualquer quantidade de campeões.
 - [ ] Posso limpar o draft e começar de novo.
 - [ ] A análise se atualiza **a cada mudança**, sem botão de "analisar".
 - [ ] O app não pede nem guarda nomes de jogadores.
+- [ ] Adiciono um campeão **só pelo teclado**: foco o campo do time, digito o começo do nome e aperto Enter. Ele vai para o próximo slot vazio. Atalhos em [design/fluxos.md](design/fluxos.md).
 
 ### H4b — Deduzir rotas inimigas
 **Como** jogador, **quero** que o app deduza a rota de cada inimigo **para** saber quem provavelmente vai ser meu oponente de rota.
@@ -113,6 +116,7 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 - [ ] Cada opção tem justificativas ligadas às regras, por exemplo: "+ adiciona dano mágico (o time só tem AD)" e "+ você é Main".
 - [ ] Se nenhum campeão da pool servir, mostra isso claramente.
 - [ ] As regras de pontuação têm testes unitários.
+- [ ] As sugestões ficam visíveis **sem rolar a tela** na janela de 480×720.
 
 ### H7 — Aviso legal
 - [ ] O texto obrigatório da Riot aparece numa tela "Sobre", acessível pela navegação.
@@ -128,6 +132,8 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 | RNF5 | Os dados do usuário ficam só na máquina dele |
 | RNF6 | As regras de negócio (pool, análise e sugestão) ficam separadas da interface e têm testes |
 | RNF7 | Tema escuro |
+| RNF8 | Janela compacta: de 480×720 até tela cheia. O app lembra a posição e o tamanho |
+| RNF9 | Opção "sempre no topo", ligada por padrão (o app fica sobreposto ao cliente) |
 
 ## 5. Regras de conformidade (vindas da pesquisa)
 
