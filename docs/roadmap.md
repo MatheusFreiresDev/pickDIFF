@@ -21,11 +21,11 @@
 
 ---
 
-### 01 — Definição do projeto · 3/4
+### 01 — Definição do projeto · 4/4 ✅
 - [x] Escolher nome e identidade visual → [identidade.md](identidade.md)
 - [x] Definir requisitos do MVP → [mvp.md](mvp.md)
 - [x] Pesquisar documentação e políticas da Riot → [pesquisa-riot.md](pesquisa-riot.md)
-- [ ] Criar repositório GitHub *(repositório local criado; falta o remoto)*
+- [x] Criar repositório GitHub → [MatheusFreiresDev/pickDIFF](https://github.com/MatheusFreiresDev/pickDIFF)
 
 ### 02 — Design da aplicação · 0/5
 - [ ] Desenhar dashboard

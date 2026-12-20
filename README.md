@@ -2,7 +2,7 @@
 
 Assistente de draft para League of Legends. É um aplicativo desktop para Windows que analisa a composição dos times e sugere opções da **sua** pool de campeões, sempre com a justificativa de cada sugestão.
 
-> 🚧 **Em desenvolvimento.** O projeto está na fase de planejamento (Etapa 01 concluída). Ainda não há versão executável.
+> 🚧 **Em desenvolvimento.** Etapa 01 (definição do projeto) concluída. Ainda não há versão executável.
 
 ## O que o MVP vai fazer
 
