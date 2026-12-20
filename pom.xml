@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Identidade do projeto: groupId (quem) + artifactId (o quê) + version -->
+    <groupId>io.github.matheusfreiresdev</groupId>
+    <artifactId>pickdiff</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <name>PickDiff</name>
+
+    <properties>
+        <!-- Compila para Java 25 (e garante que só APIs do Java 25 sejam usadas) -->
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <javafx.version>25.0.5</javafx.version>
+        <junit.version>6.1.3</junit.version>
+
+        <!-- Classe principal no formato módulo/classe (projeto modular) -->
+        <main.class>io.github.matheusfreiresdev.pickdiff/io.github.matheusfreiresdev.pickdiff.PickDiffApp</main.class>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- BOM: fixa a mesma versão para todos os artefatos do JUnit -->
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- Controles do JavaFX (traz javafx.base e javafx.graphics junto) -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+
+        <!-- Testes: só existem na fase de teste, não vão para o app -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.16.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.7.0</version>
+            </plugin>
+            <!-- Roda o app com o JavaFX no module path: mvnw javafx:run -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>${main.class}</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
