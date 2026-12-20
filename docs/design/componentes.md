@@ -161,6 +161,8 @@ Os wireframes 4 e 5 mostram painéis **por cima** da tela. Há duas formas de fa
 
 ⚠️ **Desempenho, a validar na Etapa 04:** o `TilePane` cria os **173 nós de uma vez**. Deve funcionar, mas se a abertura ou a busca ficarem lentas, a alternativa é uma grade **virtualizada**, que só cria as células visíveis (por exemplo, o `GridView` da biblioteca ControlsFX). Vamos medir antes de decidir, em vez de adicionar uma dependência por precaução.
 
+✅ **Medido na Etapa 04 (4.4), patch 16.24.1, ícones já no cache:** criar as 173 células levou ~195 ms (uma vez só, ao carregar o catálogo) e ~235 ms até o primeiro desenho. Cada filtragem levou entre 1 e 20 ms. **Decisão: fica o `TilePane`**, sem grade virtualizada. As células são criadas uma vez, e filtrar só troca quais estão na grade.
+
 ## 5. Classes CSS previstas
 
 ```

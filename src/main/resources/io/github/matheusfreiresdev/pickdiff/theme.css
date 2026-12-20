@@ -149,6 +149,73 @@
     -fx-text-fill: -pd-text-muted;
 }
 
+.champion-cell-name {
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* --- Seletor: busca e chips --- */
+
+.text-field {
+    -fx-background-color: -pd-border-strong, -pd-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: -pd-text;
+    -fx-prompt-text-fill: -pd-text-muted;
+    -fx-padding: 7 10;
+}
+
+.text-field:focused {
+    -fx-background-color: -pd-accent, -pd-surface;
+    -fx-background-insets: 0, 2;
+}
+
+.chip {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-background-color: -pd-border-strong, -pd-bg;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-padding: 3 9;
+    -fx-cursor: hand;
+}
+
+.chip:hover {
+    -fx-text-fill: -pd-text;
+}
+
+.chip:selected {
+    -fx-text-fill: white;
+    -fx-background-color: -pd-accent-strong;
+    -fx-background-insets: 0;
+}
+
+/* --- Barra de rolagem escura (vale para o app todo) --- */
+
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: -pd-border-strong;
+    -fx-background-insets: 2;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: -pd-text-muted;
+}
+
+/* Sem as setas nas pontas, como nos apps atuais */
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button,
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: "";
+}
+
 /* Grade rolável sem o fundo e a borda claros do Modena */
 .champion-grid,
 .champion-grid > .viewport {

@@ -29,6 +29,6 @@ class ChampionIconTest {
         Champion nocturne = new Champion("Nocturne", "Nocturne", "o Eterno Pesadelo",
                 Set.of(ChampionClass.FIGHTER, ChampionClass.ASSASSIN), "Nocturne.png");
 
-        assertEquals("Nocturne\no Eterno Pesadelo\nAssassino · Lutador", ChampionIcon.tooltipText(nocturne));
+        assertEquals("Nocturne\no Eterno Pesadelo\nLutador · Assassino", ChampionIcon.tooltipText(nocturne));
     }
 }

@@ -2,14 +2,12 @@ package io.github.matheusfreiresdev.pickdiff.pool;
 
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalog;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
-import io.github.matheusfreiresdev.pickdiff.champion.ChampionIcon;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionPickerPane;
 import javafx.concurrent.Task;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -18,14 +16,11 @@ import javafx.scene.layout.VBox;
  */
 public class PoolView extends VBox {
 
-    private static final double ICON_SIZE = 48;
-    private static final double GRID_GAP = 8;
-
     private final ChampionCatalogLoader catalogLoader;
     private final ChampionIconLoader iconLoader;
     private final Label status = new Label();
     private final Button retry = new Button("Tentar de novo");
-    private final TilePane grid = new TilePane(GRID_GAP, GRID_GAP);
+    private final ChampionPickerPane picker = new ChampionPickerPane();
 
     public PoolView(ChampionCatalogLoader catalogLoader, ChampionIconLoader iconLoader) {
         super(12);
@@ -38,13 +33,10 @@ public class PoolView extends VBox {
         status.setWrapText(true);
         retry.setOnAction(event -> loadCatalog());
 
-        // Provisório: na Etapa 05 a grade vira o seletor de campeões
-        ScrollPane scroll = new ScrollPane(grid);
-        scroll.setFitToWidth(true); // a grade quebra linha na largura da janela
-        scroll.getStyleClass().add("champion-grid");
-        VBox.setVgrow(scroll, Priority.ALWAYS);
+        // Provisório: na Etapa 05 o seletor sai daqui e passa a abrir num painel
+        VBox.setVgrow(picker, Priority.ALWAYS);
 
-        getChildren().addAll(title, status, retry, scroll);
+        getChildren().addAll(title, status, retry, picker);
         loadCatalog();
     }
 
@@ -81,9 +73,7 @@ public class PoolView extends VBox {
             showStatus(count + " campeões · versão " + catalog.version(), "text-muted");
         }
 
-        grid.getChildren().setAll(catalog.champions().stream()
-                .map(champion -> new ChampionIcon(champion, catalog.version(), iconLoader, ICON_SIZE))
-                .toList());
+        picker.setCatalog(catalog, iconLoader);
     }
 
     private void showError() {

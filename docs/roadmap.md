@@ -43,11 +43,11 @@
 - [x] Aplicar tema visual
 - [x] Configurar gerenciamento de telas
 
-### 04 — Dados dos campeões · 3/4
+### 04 — Dados dos campeões · 4/4 ✅
 - [x] Integrar Data Dragon (versão + lista em pt_BR)
 - [x] Cache local por versão
 - [x] Exibir imagens e informações
-- [ ] Implementar busca e filtros
+- [x] Implementar busca e filtros
 
 ### 05 — Pool de campeões · 0/4
 - [ ] Cadastrar campeões (rota principal/secundária, domínio)

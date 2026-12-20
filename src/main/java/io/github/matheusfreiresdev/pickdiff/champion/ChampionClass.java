@@ -7,14 +7,17 @@ import java.util.Optional;
  *
  * <p>O Data Dragon manda as tags em inglês mesmo em pt_BR; o nome em
  * português fica aqui.
+ *
+ * <p>A ordem das constantes é a ordem de exibição (chips do seletor e tooltip),
+ * a mesma do mockup.
  */
 public enum ChampionClass {
-    ASSASSIN("Assassin", "Assassino"),
     FIGHTER("Fighter", "Lutador"),
     MAGE("Mage", "Mago"),
+    TANK("Tank", "Tanque"),
+    ASSASSIN("Assassin", "Assassino"),
     MARKSMAN("Marksman", "Atirador"),
-    SUPPORT("Support", "Suporte"),
-    TANK("Tank", "Tanque");
+    SUPPORT("Support", "Suporte");
 
     private final String riotTag;
     private final String displayName;
