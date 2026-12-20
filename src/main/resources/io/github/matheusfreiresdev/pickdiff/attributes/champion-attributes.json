@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "reviewedPatch": "16.24 (rascunho, precisa de revisão; faltam Locke, Yunara e Zaahen)",
+  "reviewedPatch": "16.24 (rascunho, precisa de revisão)",
   "note": "Valores curados à mão. cc e engage vão de 0 a 3. A primeira rota é a principal.",
   "champions": [
     { "id": "Garen",       "lanes": ["TOP"],                     "damage": "AD",    "cc": 1, "engage": 1, "scaling": "MID" },
@@ -177,6 +177,10 @@
     { "id": "Ziggs", "lanes": ["MID", "BOTTOM"], "damage": "AP", "cc": 1, "engage": 0, "scaling": "MID" },
     { "id": "Zilean", "lanes": ["SUPPORT", "MID"], "damage": "AP", "cc": 2, "engage": 0, "scaling": "LATE" },
     { "id": "Zoe", "lanes": ["MID"], "damage": "AP", "cc": 1, "engage": 0, "scaling": "MID" },
-    { "id": "Zyra", "lanes": ["SUPPORT", "JUNGLE"], "damage": "AP", "cc": 2, "engage": 0, "scaling": "MID" }
+    { "id": "Zyra", "lanes": ["SUPPORT", "JUNGLE"], "damage": "AP", "cc": 2, "engage": 0, "scaling": "MID" },
+
+    { "id": "Locke", "lanes": ["JUNGLE", "MID"], "damage": "MIXED", "cc": 1, "engage": 1, "scaling": "MID" },
+    { "id": "Yunara", "lanes": ["BOTTOM"], "damage": "AD", "cc": 1, "engage": 0, "scaling": "LATE" },
+    { "id": "Zaahen", "lanes": ["TOP", "JUNGLE"], "damage": "AD", "cc": 2, "engage": 2, "scaling": "MID" }
   ]
 }
