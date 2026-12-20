@@ -36,9 +36,9 @@
 
 > O dashboard saiu do MVP (não há estatísticas sem a Riot API) e volta com a Etapa 07. O catálogo virou um componente seletor, sem tela própria.
 
-### 03 — Estrutura desktop · 0/5
-- [ ] Configurar JavaFX e Maven
-- [ ] Criar janela independente
+### 03 — Estrutura desktop · 2/5
+- [x] Configurar JavaFX e Maven
+- [x] Criar janela independente
 - [ ] Implementar navegação
 - [ ] Aplicar tema visual
 - [ ] Configurar gerenciamento de telas

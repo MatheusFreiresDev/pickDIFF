@@ -1,9 +1,14 @@
 package io.github.matheusfreiresdev.pickdiff;
 
+import io.github.matheusfreiresdev.pickdiff.app.WindowBounds;
+import io.github.matheusfreiresdev.pickdiff.app.WindowStateStore;
+import java.util.List;
 import javafx.application.Application;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 /**
@@ -14,14 +19,60 @@ import javafx.stage.Stage;
  */
 public class PickDiffApp extends Application {
 
+    /** Tamanho da área de conteúdo definido no design (docs/design/fluxos.md, D1). */
+    private static final double CONTENT_WIDTH = 480;
+    private static final double CONTENT_HEIGHT = 720;
+    private static final double MIN_HEIGHT = 600;
+
+    private final WindowStateStore windowState = new WindowStateStore();
+
     @Override
     public void start(Stage stage) {
         Label label = new Label("PickDiff");
         StackPane root = new StackPane(label);
 
         stage.setTitle("PickDiff");
-        stage.setScene(new Scene(root, 480, 720));
+        stage.setScene(new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT));
+        stage.setMinWidth(CONTENT_WIDTH);
+        stage.setMinHeight(MIN_HEIGHT);
+        stage.setAlwaysOnTop(windowState.loadAlwaysOnTop());
+
+        restoreBounds(stage);
+        stage.setOnHiding(event -> saveBounds(stage));
+
         stage.show();
+    }
+
+    /** Volta para a última posição, se ela ainda estiver visível num monitor conectado. */
+    private void restoreBounds(Stage stage) {
+        windowState.loadBounds()
+                .filter(bounds -> bounds.isReachableOn(connectedScreens()))
+                .ifPresentOrElse(bounds -> {
+                    stage.setX(bounds.x());
+                    stage.setY(bounds.y());
+                    stage.setWidth(bounds.width());
+                    stage.setHeight(bounds.height());
+                }, stage::centerOnScreen);
+    }
+
+    /** Minimizada ou maximizada, a posição não representa onde o usuário deixou a janela. */
+    private void saveBounds(Stage stage) {
+        if (stage.isIconified() || stage.isMaximized()) {
+            return;
+        }
+        windowState.saveBounds(new WindowBounds(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight()));
+    }
+
+    /** Área útil de cada monitor (sem a barra de tarefas). */
+    private static List<WindowBounds> connectedScreens() {
+        return Screen.getScreens().stream()
+                .map(Screen::getVisualBounds)
+                .map(PickDiffApp::toWindowBounds)
+                .toList();
+    }
+
+    private static WindowBounds toWindowBounds(Rectangle2D rect) {
+        return new WindowBounds(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
     }
 
     public static void main(String[] args) {

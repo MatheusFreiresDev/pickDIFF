@@ -7,6 +7,7 @@
  */
 module io.github.matheusfreiresdev.pickdiff {
     requires javafx.controls;
+    requires java.prefs;
 
     exports io.github.matheusfreiresdev.pickdiff;
 }
