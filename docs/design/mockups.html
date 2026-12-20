@@ -8,9 +8,9 @@
 <style>
   /* Tokens: mesmos nomes de docs/identidade.md (no JavaFX viram -pd-*) */
   :root {
-    --pd-bg: #0F1016; --pd-surface: #181A23; --pd-surface-hover: #1F2230; --pd-border: #262938;
+    --pd-bg: #0F1016; --pd-surface: #181A23; --pd-surface-hover: #1F2230; --pd-border: #262938; --pd-border-strong: #646A82;
     --pd-text: #E6E8EF; --pd-text-muted: #8A8FA3;
-    --pd-accent: #7C5CFF; --pd-accent-strong: #6A4BEB;
+    --pd-accent: #7C5CFF; --pd-accent-strong: #6A4BEB; --pd-accent-text: #9B85FF;
     --pd-positive: #3DDC97; --pd-negative: #FF5C7A; --pd-warning: #FFB547;
     --pd-data-ad: #D4D7E0; --pd-data-ap: #4FC3F7;
   }
@@ -29,23 +29,23 @@
   .nav.on { background: rgba(124,92,255,.16); color: var(--pd-accent); box-shadow: inset 3px 0 0 var(--pd-accent); }
   .nav.pin-on { color: var(--pd-accent); }
   .logo { font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 600; font-size: 13px; color: var(--pd-text); margin-bottom: 8px; }
-  .logo b { color: var(--pd-accent); font-weight: 600; }
+  .logo b { color: var(--pd-accent-text); font-weight: 600; }
 
   .main { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0; position: relative; }
   .hdr { display: flex; justify-content: space-between; align-items: center; }
   .title { font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 600; font-size: 24px; line-height: 1; }
   .sec { font-size: 11px; color: var(--pd-text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; display: flex; justify-content: space-between; }
   .card { background: var(--pd-surface); border: 1px solid var(--pd-border); border-radius: 8px; padding: 8px; }
-  .btn { font: inherit; font-size: 12px; font-weight: 500; color: var(--pd-text); background: transparent; border: 1px solid var(--pd-border); border-radius: 6px; padding: 5px 10px; white-space: nowrap; }
+  .btn { font: inherit; font-size: 12px; font-weight: 500; color: var(--pd-text); background: transparent; border: 1px solid var(--pd-border-strong); border-radius: 6px; padding: 5px 10px; white-space: nowrap; }
   .btn.pri { background: var(--pd-accent-strong); border-color: var(--pd-accent-strong); color: #fff; }
   .kbd { font-size: 10px; color: var(--pd-text-muted); border: 1px solid var(--pd-border); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
 
   .chips { display: flex; gap: 4px; flex-wrap: wrap; }
-  .chip { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--pd-border); color: var(--pd-text-muted); white-space: nowrap; background: transparent; }
+  .chip { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--pd-border-strong); color: var(--pd-text-muted); white-space: nowrap; background: transparent; }
   .chip.on { background: var(--pd-accent-strong); border-color: var(--pd-accent-strong); color: #fff; }
   .chip.dis { opacity: .35; }
-  .lane { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--pd-border); color: var(--pd-text-muted); white-space: nowrap; }
-  .lane.me { border-color: var(--pd-accent); color: var(--pd-accent); }
+  .lane { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--pd-border-strong); color: var(--pd-text-muted); white-space: nowrap; }
+  .lane.me { border-color: var(--pd-accent); color: var(--pd-accent-text); }
   .lane.unc { border-style: dashed; border-color: var(--pd-warning); color: var(--pd-warning); }
   .lane.lock::after { content: " \1F512"; font-size: 9px; }
 
@@ -58,12 +58,14 @@
   .slot .nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .slot.opp { background: rgba(124,92,255,.10); box-shadow: inset 0 0 0 1px var(--pd-accent); }
   .slot.empty .nm { color: var(--pd-text-muted); }
-  .opp-tag { font-size: 10px; color: var(--pd-accent); font-weight: 600; }
+  .opp-tag { font-size: 10px; color: var(--pd-accent-text); font-weight: 600; }
+  .nodata { color: var(--pd-warning); font-weight: 600; font-size: 11px; }
 
-  .input { background: var(--pd-bg); border: 1px solid var(--pd-border); border-radius: 6px; padding: 6px 8px; font-size: 12px; color: var(--pd-text-muted); display: flex; justify-content: space-between; }
+  .input { background: var(--pd-bg); border: 1px solid var(--pd-border-strong); border-radius: 6px; padding: 6px 8px; font-size: 12px; color: var(--pd-text-muted); display: flex; justify-content: space-between; }
   .input.focus { border-color: var(--pd-accent); color: var(--pd-text); }
   .hint { font-size: 11px; color: var(--pd-text-muted); margin: 4px 0 2px 2px; min-height: 14px; }
   .hint b { color: var(--pd-text); font-weight: 500; }
+  .hint.warn { color: var(--pd-warning); }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
   .sug { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
@@ -72,8 +74,8 @@
   .sc .nm { font-size: 13px; font-weight: 600; }
   .dom { font-size: 10px; font-weight: 600; padding: 0 6px; border-radius: 4px; display: inline-block; margin-top: 2px; }
   .dom.main { background: var(--pd-accent-strong); color: #fff; }
-  .dom.conf { border: 1px solid var(--pd-accent); color: var(--pd-accent); }
-  .dom.learn { border: 1px solid var(--pd-border); color: var(--pd-text-muted); }
+  .dom.conf { border: 1px solid var(--pd-accent); color: var(--pd-accent-text); }
+  .dom.learn { border: 1px solid var(--pd-border-strong); color: var(--pd-text-muted); }
   .pos { color: var(--pd-positive); } .neg { color: var(--pd-negative); } .warn { color: var(--pd-warning); }
 
   .collapse { display: flex; align-items: center; justify-content: space-between; font-size: 12px; padding: 6px 10px; }
@@ -97,8 +99,8 @@
   .ddots i { width: 7px; height: 7px; border-radius: 50%; background: var(--pd-border); }
   .ddots i.f { background: var(--pd-accent); }
   .emptyline { font-size: 12px; color: var(--pd-text-muted); padding: 6px; border: 1px dashed var(--pd-border); border-radius: 6px; }
-  .emptyline u { color: var(--pd-accent); text-decoration: none; }
-  .icobtn { color: var(--pd-text-muted); font-size: 12px; border: 1px solid var(--pd-border); border-radius: 6px; padding: 2px 8px; }
+  .emptyline u { color: var(--pd-accent-text); text-decoration: none; }
+  .icobtn { color: var(--pd-text-muted); font-size: 12px; border: 1px solid var(--pd-border-strong); border-radius: 6px; padding: 2px 8px; }
   .icobtn.del { color: var(--pd-negative); }
 
   .scrim { position: absolute; inset: 0; background: rgba(5,6,10,.65); }
@@ -112,7 +114,8 @@
   .tile.sel .ci { box-shadow: 0 0 0 2px var(--pd-accent); }
   .tile.sel { color: var(--pd-text); }
   .seg { display: flex; }
-  .seg span { flex: 1; text-align: center; font-size: 12px; font-weight: 500; padding: 7px 0; border: 1px solid var(--pd-border); color: var(--pd-text-muted); }
+  .seg span { flex: 1; text-align: center; font-size: 12px; font-weight: 500; padding: 7px 0; border: 1px solid var(--pd-border-strong); color: var(--pd-text-muted); }
+  .tip { position: absolute; z-index: 2; background: var(--pd-surface-hover); border: 1px solid var(--pd-border-strong); color: var(--pd-text); font-size: 11px; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
   .seg span + span { border-left: none; }
   .seg span:first-child { border-radius: 6px 0 0 6px; } .seg span:last-child { border-radius: 0 6px 6px 0; }
   .seg .on { background: var(--pd-accent-strong); border-color: var(--pd-accent-strong); color: #fff; }
@@ -180,7 +183,7 @@
         <div class="input focus"><span>malp|</span><span class="kbd">Ctrl+2</span></div>
         <div class="hint">Enter → <b>Malphite</b></div>
         <div class="slot opp"><span class="ci" data-c="Nocturne" data-s="24"></span><span class="nm">Nocturne <span class="opp-tag">VS</span></span><span class="lane">Caçador</span></div>
-        <div class="slot"><span class="ci" data-c="Xayah" data-s="24"></span><span class="nm">Xayah</span><span class="lane">Atirador</span></div>
+        <div class="slot"><span class="ci" data-c="Xayah" data-s="24"></span><span class="nm">Xayah <span class="nodata" title="Sem atributos curados">!</span></span><span class="lane">Atirador</span></div>
         <div class="slot"><span class="ci" data-c="Morgana" data-s="24"></span><span class="nm">Morgana</span><span class="lane unc">Suporte?</span></div>
         <div class="slot"><span class="ci" data-c="Azir" data-s="24"></span><span class="nm">Azir</span><span class="lane lock">Meio</span></div>
         <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
@@ -196,6 +199,7 @@
         <span>Escala</span><span>Meio de jogo</span><span>Fim de jogo</span>
       </div>
       <div class="alert warn"><span>!</span><span>Seu time tem pouca iniciação <span class="muted">· iniciação &lt; 2</span></span></div>
+      <div class="alert warn" style="margin-top:2px"><span>!</span><span>Sem dados de Xayah <span class="muted">· ignorada na análise</span></span></div>
     </div>
   </div>
 </div></div>
@@ -266,7 +270,7 @@
       <div class="input focus"><span>a|</span><span class="kbd">Esc fecha</span></div>
       <div class="chips"><span class="chip on">Todos</span><span class="chip">Lutador</span><span class="chip">Mago</span><span class="chip">Tanque</span><span class="chip">Assassino</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
       <div class="grid">
-        <div class="tile sel"><span class="ci" data-c="Aatrox" data-s="48"></span>Aatrox</div>
+        <div class="tile sel" style="position:relative"><span class="ci" data-c="Aatrox" data-s="48"></span>Aatrox<span class="tip" style="top:-24px;left:0">Lutador</span></div>
         <div class="tile"><span class="ci" data-c="Ahri" data-s="48"></span>Ahri</div>
         <div class="tile"><span class="ci" data-c="Akali" data-s="48"></span>Akali</div>
         <div class="tile"><span class="ci" data-c="Akshan" data-s="48"></span>Akshan</div>
@@ -341,6 +345,45 @@
       <div class="status"><span>●</span>Offline · usando dados do patch 16.22</div>
       <div class="muted" style="margin-top:4px">O app funciona normalmente, e o aviso fica no rodapé.</div>
     </div>
+  </div>
+</div></div>
+
+<!-- 8. DRAFT: NENHUMA SUGESTÃO + CAMPEÃO REPETIDO -->
+<div class="fig"><h2>8 · Draft: nenhuma sugestão + campeão repetido</h2>
+<div class="win">
+  <div class="side" data-nav="draft"></div>
+  <div class="main">
+    <div class="hdr"><span class="title">Draft</span><span class="btn">Limpar<span class="kbd">Ctrl+L</span></span></div>
+    <div class="chips"><span class="chip">Topo</span><span class="chip on">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+    <div class="card empty-state">
+      <b>Nenhum campeão da sua pool para Caçador está disponível</b>
+      <span class="small muted">Sejuani e Vi foram banidas · Amumu foi escolhido pelo inimigo</span>
+      <span class="btn">Ver pool</span>
+    </div>
+    <div class="card collapse"><span>Bans · 4 de 10<span class="kbd">Ctrl+B</span></span><span class="bans"><span class="ci" data-c="Sejuani" data-s="20"></span><span class="ci" data-c="Vi" data-s="20"></span><span class="ci" data-c="Yasuo" data-s="20"></span><span class="ci" data-c="Ashe" data-s="20"></span><span class="muted" style="margin-left:4px">▸</span></span></div>
+    <div class="cols">
+      <div>
+        <div class="sec">Aliados</div>
+        <div class="input focus"><span>morg|</span><span class="kbd">Ctrl+1</span></div>
+        <div class="hint warn">! Morgana já está no draft</div>
+        <div class="slot"><span class="ci" data-c="Fizz" data-s="24"></span><span class="nm">Fizz</span><span class="lane">Meio</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">Você</span><span class="lane me">Caçador</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
+      </div>
+      <div>
+        <div class="sec">Inimigos</div>
+        <div class="input"><span>Digite um campeão</span><span class="kbd">Ctrl+2</span></div>
+        <div class="hint"></div>
+        <div class="slot opp"><span class="ci" data-c="Amumu" data-s="24"></span><span class="nm">Amumu <span class="opp-tag">VS</span></span><span class="lane">Caçador</span></div>
+        <div class="slot"><span class="ci" data-c="Morgana" data-s="24"></span><span class="nm">Morgana</span><span class="lane unc">Suporte?</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
+      </div>
+    </div>
+    <div class="small muted">A composição continua igual ao quadro 1.</div>
   </div>
 </div></div>
 

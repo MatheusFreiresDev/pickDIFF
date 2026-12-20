@@ -77,7 +77,7 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 - [ ] Escolho a minha rota.
 - [ ] Preencho até 4 aliados, cada um com a sua rota (o cliente mostra a rota dos aliados).
 - [ ] Preencho até 5 inimigos **sem informar a rota** (o cliente mostra só "Inimigo 1 a 5"). A rota é deduzida (H4b).
-- [ ] Marco até 5 bans por time, e os campeões banidos ficam indisponíveis.
+- [ ] Marco até 10 bans, sem separar por time (o banido fica indisponível para os dois lados, então o time não muda a análise). Os campeões banidos ficam indisponíveis.
 - [ ] Um campeão não pode aparecer em dois lugares ao mesmo tempo.
 - [ ] O draft incompleto é o caso normal (os picks são alternados), e a análise funciona com qualquer quantidade de campeões.
 - [ ] Posso limpar o draft e começar de novo.

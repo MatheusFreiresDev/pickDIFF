@@ -95,7 +95,7 @@ Atalhos propostos:
 | Draft · análise | Campeão sem atributos curados | Aviso âmbar: "Sem dados de Fulano: ignorado na análise" |
 | Draft · rotas | Rota incerta | Chip âmbar com "?" |
 | Draft · busca | Sem resultado | "Nenhum campeão encontrado" |
-| Draft · busca | Campeão já usado ou banido | Aparece desabilitado, com o motivo |
+| Draft · busca | Campeão já usado ou banido | Dica âmbar no campo ("Morgana já está no draft"), e o Enter não faz nada |
 | Pool | Vazia | Convite: "Adicione os campeões que você joga" + **Adicionar campeão** |
 | Pool | Campeão já está na pool | Aparece desabilitado no seletor: "Já está na pool" |
 | Seletor | Imagem não carregou | Iniciais do campeão no lugar do ícone |
