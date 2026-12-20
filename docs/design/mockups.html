@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>PickDiff · Mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Tokens: mesmos nomes de docs/identidade.md (no JavaFX viram -pd-*) */
+  :root {
+    --pd-bg: #0F1016; --pd-surface: #181A23; --pd-surface-hover: #1F2230; --pd-border: #262938;
+    --pd-text: #E6E8EF; --pd-text-muted: #8A8FA3;
+    --pd-accent: #7C5CFF; --pd-accent-strong: #6A4BEB;
+    --pd-positive: #3DDC97; --pd-negative: #FF5C7A; --pd-warning: #FFB547;
+    --pd-data-ad: #D4D7E0; --pd-data-ap: #4FC3F7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 24px; background: #2b2d36; color: #ddd; font-family: Inter, system-ui, sans-serif; }
+  .page-h { font-size: 20px; margin: 0 0 4px; color: #fff; }
+  .page-sub { font-size: 13px; color: #aaa; margin: 0 0 24px; max-width: 900px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 40px; }
+  .fig h2 { font-size: 14px; color: #fff; margin: 0 0 8px; font-weight: 500; }
+
+  .win { width: 480px; height: 720px; background: var(--pd-bg); color: var(--pd-text); display: flex; overflow: hidden; position: relative; border-radius: 8px; border: 1px solid #3a3d4a; font-size: 14px; }
+  .side { width: 56px; background: var(--pd-surface); border-right: 1px solid var(--pd-border); display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 8px; flex: none; }
+  .side .sp { flex: 1; }
+  .nav { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--pd-text-muted); }
+  .nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav.on { background: rgba(124,92,255,.16); color: var(--pd-accent); box-shadow: inset 3px 0 0 var(--pd-accent); }
+  .nav.pin-on { color: var(--pd-accent); }
+  .logo { font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 600; font-size: 13px; color: var(--pd-text); margin-bottom: 8px; }
+  .logo b { color: var(--pd-accent); font-weight: 600; }
+
+  .main { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px; min-width: 0; position: relative; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; }
+  .title { font-family: "Chakra Petch", system-ui, sans-serif; font-weight: 600; font-size: 24px; line-height: 1; }
+  .sec { font-size: 11px; color: var(--pd-text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .card { background: var(--pd-surface); border: 1px solid var(--pd-border); border-radius: 8px; padding: 8px; }
+  .btn { font: inherit; font-size: 12px; font-weight: 500; color: var(--pd-text); background: transparent; border: 1px solid var(--pd-border); border-radius: 6px; padding: 5px 10px; white-space: nowrap; }
+  .btn.pri { background: var(--pd-accent-strong); border-color: var(--pd-accent-strong); color: #fff; }
+  .kbd { font-size: 10px; color: var(--pd-text-muted); border: 1px solid var(--pd-border); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--pd-border); color: var(--pd-text-muted); white-space: nowrap; background: transparent; }
+  .chip.on { background: var(--pd-accent-strong); border-color: var(--pd-accent-strong); color: #fff; }
+  .chip.dis { opacity: .35; }
+  .lane { font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--pd-border); color: var(--pd-text-muted); white-space: nowrap; }
+  .lane.me { border-color: var(--pd-accent); color: var(--pd-accent); }
+  .lane.unc { border-style: dashed; border-color: var(--pd-warning); color: var(--pd-warning); }
+  .lane.lock::after { content: " \1F512"; font-size: 9px; }
+
+  .ci { position: relative; flex: none; border-radius: 6px; overflow: hidden; background: var(--pd-surface-hover); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: var(--pd-text-muted); }
+  .ci img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ci.empty { background: transparent; border: 1px dashed var(--pd-border); }
+  .ci.dim { opacity: .35; }
+
+  .slot { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 4px; border-radius: 6px; font-size: 13px; }
+  .slot .nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .slot.opp { background: rgba(124,92,255,.10); box-shadow: inset 0 0 0 1px var(--pd-accent); }
+  .slot.empty .nm { color: var(--pd-text-muted); }
+  .opp-tag { font-size: 10px; color: var(--pd-accent); font-weight: 600; }
+
+  .input { background: var(--pd-bg); border: 1px solid var(--pd-border); border-radius: 6px; padding: 6px 8px; font-size: 12px; color: var(--pd-text-muted); display: flex; justify-content: space-between; }
+  .input.focus { border-color: var(--pd-accent); color: var(--pd-text); }
+  .hint { font-size: 11px; color: var(--pd-text-muted); margin: 4px 0 2px 2px; min-height: 14px; }
+  .hint b { color: var(--pd-text); font-weight: 500; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .sug { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+  .sc { background: var(--pd-bg); border: 1px solid var(--pd-border); border-radius: 8px; padding: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 2px; }
+  .sc .top { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .sc .nm { font-size: 13px; font-weight: 600; }
+  .dom { font-size: 10px; font-weight: 600; padding: 0 6px; border-radius: 4px; display: inline-block; margin-top: 2px; }
+  .dom.main { background: var(--pd-accent-strong); color: #fff; }
+  .dom.conf { border: 1px solid var(--pd-accent); color: var(--pd-accent); }
+  .dom.learn { border: 1px solid var(--pd-border); color: var(--pd-text-muted); }
+  .pos { color: var(--pd-positive); } .neg { color: var(--pd-negative); } .warn { color: var(--pd-warning); }
+
+  .collapse { display: flex; align-items: center; justify-content: space-between; font-size: 12px; padding: 6px 10px; }
+  .collapse .bans { display: flex; gap: 3px; }
+
+  .comp { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 6px 10px; align-items: center; font-size: 12px; }
+  .comp .h { font-size: 10px; color: var(--pd-text-muted); text-transform: uppercase; letter-spacing: .06em; }
+  .bar { height: 6px; border-radius: 3px; background: var(--pd-data-ap); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--pd-data-ad); }
+  .barlbl { font-size: 10px; color: var(--pd-text-muted); margin-top: 2px; }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--pd-border); }
+  .dots i.f { background: var(--pd-text); }
+  .alert { font-size: 12px; margin-top: 6px; display: flex; gap: 6px; }
+
+  .group { display: flex; flex-direction: column; gap: 2px; }
+  .prow { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 3px 6px; border-radius: 6px; font-size: 13px; }
+  .prow.hl { background: var(--pd-surface-hover); }
+  .prow .nm { flex: 1; }
+  .ddots { display: flex; gap: 3px; }
+  .ddots i { width: 7px; height: 7px; border-radius: 50%; background: var(--pd-border); }
+  .ddots i.f { background: var(--pd-accent); }
+  .emptyline { font-size: 12px; color: var(--pd-text-muted); padding: 6px; border: 1px dashed var(--pd-border); border-radius: 6px; }
+  .emptyline u { color: var(--pd-accent); text-decoration: none; }
+  .icobtn { color: var(--pd-text-muted); font-size: 12px; border: 1px solid var(--pd-border); border-radius: 6px; padding: 2px 8px; }
+  .icobtn.del { color: var(--pd-negative); }
+
+  .scrim { position: absolute; inset: 0; background: rgba(5,6,10,.65); }
+  .panel { position: absolute; inset: 28px 12px 12px; background: var(--pd-surface); border: 1px solid var(--pd-border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .panel .title { font-size: 18px; }
+  .x { color: var(--pd-text-muted); font-size: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px 6px; }
+  .tile { text-align: center; font-size: 10px; color: var(--pd-text-muted); }
+  .tile .ci { margin: 0 auto 3px; }
+  .tile.dis { opacity: .35; }
+  .tile.sel .ci { box-shadow: 0 0 0 2px var(--pd-accent); }
+  .tile.sel { color: var(--pd-text); }
+  .seg { display: flex; }
+  .seg span { flex: 1; text-align: center; font-size: 12px; font-weight: 500; padding: 7px 0; border: 1px solid var(--pd-border); color: var(--pd-text-muted); }
+  .seg span + span { border-left: none; }
+  .seg span:first-child { border-radius: 6px 0 0 6px; } .seg span:last-child { border-radius: 0 6px 6px 0; }
+  .seg .on { background: var(--pd-accent-strong); border-color: var(--pd-accent-strong); color: #fff; }
+  .lbl { font-size: 11px; color: var(--pd-text-muted); font-weight: 500; margin-bottom: 6px; }
+
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 0 24px; }
+  .bigico { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,181,71,.12); color: var(--pd-warning); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; }
+  .muted { color: var(--pd-text-muted); }
+  .small { font-size: 12px; }
+  .status { font-size: 11px; color: var(--pd-warning); display: flex; gap: 6px; align-items: center; }
+  .empty-state { text-align: center; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .empty-state b { font-weight: 600; }
+  .legal { font-size: 11px; line-height: 1.5; color: var(--pd-text-muted); }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px; font-size: 12px; }
+  .kv span:nth-child(odd) { color: var(--pd-text-muted); }
+</style>
+</head>
+<body>
+
+<h1 class="page-h">PickDiff · Mockups (alta fidelidade)</h1>
+<p class="page-sub">Etapa 02 · Tarefa 2.4. Identidade "Violeta tático" aplicada aos wireframes aprovados, em 480×720 px. Imagens: Riot Data Dragon (16.23.1). Se não carregarem, aparecem as iniciais, que é o estado de falha previsto. Justificativas e atributos são <b>ilustrativos</b>.</p>
+
+<!-- Ícones da barra lateral (SVG inline, traço) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-draft" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M5.5 8h2M5.5 12h2M16.5 8h2M16.5 12h2"/></symbol>
+  <symbol id="i-pool" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3H7l3-3-1-5z"/><path d="M12 12v8"/></symbol>
+</svg>
+
+<div class="frames">
+
+<!-- 1. DRAFT -->
+<div class="fig"><h2>1 · Draft: cenário em andamento</h2>
+<div class="win">
+  <div class="side" data-nav="draft"></div>
+  <div class="main">
+    <div class="hdr"><span class="title">Draft</span><span class="btn">Limpar<span class="kbd">Ctrl+L</span></span></div>
+    <div class="chips"><span class="chip">Topo</span><span class="chip on">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+
+    <div class="card">
+      <div class="sec"><span>Sugestões da sua pool · Caçador</span></div>
+      <div class="sug">
+        <div class="sc"><div class="top"><span class="ci" data-c="Sejuani" data-s="32"></span><div><div class="nm">Sejuani</div><span class="dom main">Main</span></div></div><span class="pos">+ adiciona iniciação</span><span class="pos">+ adiciona CC</span><span class="neg">− time segue AD</span></div>
+        <div class="sc"><div class="top"><span class="ci" data-c="Vi" data-s="32"></span><div><div class="nm">Vi</div><span class="dom conf">Confortável</span></div></div><span class="pos">+ adiciona iniciação</span><span class="neg">− pouco CC</span></div>
+        <div class="sc"><div class="top"><span class="ci" data-c="Amumu" data-s="32"></span><div><div class="nm">Amumu</div><span class="dom learn">Aprendendo</span></div></div><span class="pos">+ adiciona dano AP</span><span class="pos">+ CC em área</span></div>
+      </div>
+    </div>
+
+    <div class="card collapse"><span>Bans · 6 de 10<span class="kbd">Ctrl+B</span></span><span class="bans"><span class="ci" data-c="Yasuo" data-s="20"></span><span class="ci" data-c="Ashe" data-s="20"></span><span class="ci" data-c="Shaco" data-s="20"></span><span class="ci" data-c="Gragas" data-s="20"></span><span class="ci" data-c="Kayn" data-s="20"></span><span class="ci" data-c="Warwick" data-s="20"></span><span class="muted" style="margin-left:4px">▸</span></span></div>
+
+    <div class="cols">
+      <div>
+        <div class="sec">Aliados</div>
+        <div class="input"><span>Digite um campeão</span><span class="kbd">Ctrl+1</span></div>
+        <div class="hint"></div>
+        <div class="slot"><span class="ci" data-c="Fizz" data-s="24"></span><span class="nm">Fizz</span><span class="lane">Meio</span></div>
+        <div class="slot"><span class="ci" data-c="Blitzcrank" data-s="24"></span><span class="nm">Blitzcrank</span><span class="lane">Suporte</span></div>
+        <div class="slot"><span class="ci" data-c="Ezreal" data-s="24"></span><span class="nm">Ezreal</span><span class="lane">Atirador</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">Você</span><span class="lane me">Caçador</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span><span class="lane">Topo</span></div>
+      </div>
+      <div>
+        <div class="sec">Inimigos</div>
+        <div class="input focus"><span>malp|</span><span class="kbd">Ctrl+2</span></div>
+        <div class="hint">Enter → <b>Malphite</b></div>
+        <div class="slot opp"><span class="ci" data-c="Nocturne" data-s="24"></span><span class="nm">Nocturne <span class="opp-tag">VS</span></span><span class="lane">Caçador</span></div>
+        <div class="slot"><span class="ci" data-c="Xayah" data-s="24"></span><span class="nm">Xayah</span><span class="lane">Atirador</span></div>
+        <div class="slot"><span class="ci" data-c="Morgana" data-s="24"></span><span class="nm">Morgana</span><span class="lane unc">Suporte?</span></div>
+        <div class="slot"><span class="ci" data-c="Azir" data-s="24"></span><span class="nm">Azir</span><span class="lane lock">Meio</span></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="comp">
+        <span class="h">Composição</span><span class="h">Aliados</span><span class="h">Inimigos</span>
+        <span>Dano</span><div><div class="bar"><span style="width:60%"></span></div><div class="barlbl">AD 60 · AP 40</div></div><div><div class="bar"><span style="width:45%"></span></div><div class="barlbl">AD 45 · AP 55</div></div>
+        <span>CC</span><span class="dots"><i class="f"></i><i class="f"></i><i></i></span><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i></span>
+        <span>Iniciação</span><span class="dots"><i class="f"></i><i></i><i></i></span><span class="dots"><i class="f"></i><i class="f"></i><i></i></span>
+        <span>Escala</span><span>Meio de jogo</span><span>Fim de jogo</span>
+      </div>
+      <div class="alert warn"><span>!</span><span>Seu time tem pouca iniciação <span class="muted">· iniciação &lt; 2</span></span></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- 2. DRAFT VAZIO -->
+<div class="fig"><h2>2 · Draft: primeira execução</h2>
+<div class="win">
+  <div class="side" data-nav="draft"></div>
+  <div class="main">
+    <div class="hdr"><span class="title">Draft</span><span class="btn">Limpar<span class="kbd">Ctrl+L</span></span></div>
+    <div class="chips"><span class="chip">Topo</span><span class="chip">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+    <div class="card empty-state">
+      <b>Monte sua pool para receber sugestões</b>
+      <span class="small muted">As sugestões usam só os campeões que você joga.</span>
+      <span class="btn pri">Ir para Pool</span>
+    </div>
+    <div class="card collapse"><span>Bans · 0 de 10<span class="kbd">Ctrl+B</span></span><span class="muted">▸</span></div>
+    <div class="cols">
+      <div><div class="sec">Aliados</div><div class="input"><span>Digite um campeão</span><span class="kbd">Ctrl+1</span></div><div class="hint"></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div><div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div><div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div><div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div></div>
+      <div><div class="sec">Inimigos</div><div class="input"><span>Digite um campeão</span><span class="kbd">Ctrl+2</span></div><div class="hint"></div>
+        <div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div><div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div><div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div><div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div><div class="slot empty"><span class="ci empty" style="width:24px;height:24px"></span><span class="nm">vazio</span></div></div>
+    </div>
+    <div class="card small" style="line-height:1.8">
+      <div class="sec">Atalhos</div>
+      <span class="kbd">Ctrl+1</span> aliados <span class="kbd">Ctrl+2</span> inimigos <span class="kbd">Ctrl+B</span> bans<br>
+      <span class="kbd">Enter</span> adiciona <span class="kbd">Esc</span> limpa a busca <span class="kbd">Ctrl+L</span> limpa o draft
+    </div>
+    <div class="small muted">Escolha sua rota acima para ver sugestões.</div>
+  </div>
+</div></div>
+
+<!-- 3. POOL -->
+<div class="fig"><h2>3 · Pool</h2>
+<div class="win">
+  <div class="side" data-nav="pool"></div>
+  <div class="main" style="gap:14px">
+    <div class="hdr"><span class="title">Pool</span><span class="btn pri">+ Adicionar</span></div>
+    <div class="small muted" style="margin-top:-6px">6 campeões em 4 rotas</div>
+    <div class="group"><div class="sec"><span>Topo</span><span>0</span></div><div class="emptyline">Nenhum campeão nesta rota · <u>Adicionar</u></div></div>
+    <div class="group"><div class="sec"><span>Caçador</span><span>3</span></div>
+      <div class="prow"><span class="ci" data-c="Sejuani" data-s="32"></span><span class="nm">Sejuani</span><span class="lane">+ Topo</span><span class="ddots"><i class="f"></i><i class="f"></i><i class="f"></i></span></div>
+      <div class="prow hl"><span class="ci" data-c="Vi" data-s="32"></span><span class="nm">Vi</span><span class="icobtn">Editar</span><span class="icobtn del">Remover</span></div>
+      <div class="prow"><span class="ci" data-c="Amumu" data-s="32"></span><span class="nm">Amumu</span><span class="lane">+ Suporte</span><span class="ddots"><i class="f"></i><i></i><i></i></span></div>
+    </div>
+    <div class="group"><div class="sec"><span>Meio</span><span>1</span></div>
+      <div class="prow"><span class="ci" data-c="Annie" data-s="32"></span><span class="nm">Annie</span><span class="lane">+ Suporte</span><span class="ddots"><i class="f"></i><i class="f"></i><i></i></span></div></div>
+    <div class="group"><div class="sec"><span>Atirador</span><span>1</span></div>
+      <div class="prow"><span class="ci" data-c="Caitlyn" data-s="32"></span><span class="nm">Caitlyn</span><span class="ddots"><i class="f"></i><i class="f"></i><i class="f"></i></span></div></div>
+    <div class="group"><div class="sec"><span>Suporte</span><span>1</span></div>
+      <div class="prow"><span class="ci" data-c="Braum" data-s="32"></span><span class="nm">Braum</span><span class="ddots"><i class="f"></i><i class="f"></i><i></i></span></div></div>
+    <div class="small muted" style="margin-top:auto;display:flex;gap:12px;align-items:center">
+      <span class="ddots"><i class="f"></i><i class="f"></i><i class="f"></i></span>Main
+      <span class="ddots"><i class="f"></i><i class="f"></i><i></i></span>Confortável
+      <span class="ddots"><i class="f"></i><i></i><i></i></span>Aprendendo
+    </div>
+  </div>
+</div></div>
+
+<!-- 4. SELETOR -->
+<div class="fig"><h2>4 · Seletor de campeões</h2>
+<div class="win">
+  <div class="side" data-nav="pool"></div>
+  <div class="main">
+    <div class="scrim"></div>
+    <div class="panel">
+      <div class="hdr"><span class="title">Adicionar campeão</span><span class="x">✕</span></div>
+      <div class="input focus"><span>a|</span><span class="kbd">Esc fecha</span></div>
+      <div class="chips"><span class="chip on">Todos</span><span class="chip">Lutador</span><span class="chip">Mago</span><span class="chip">Tanque</span><span class="chip">Assassino</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div>
+      <div class="grid">
+        <div class="tile sel"><span class="ci" data-c="Aatrox" data-s="48"></span>Aatrox</div>
+        <div class="tile"><span class="ci" data-c="Ahri" data-s="48"></span>Ahri</div>
+        <div class="tile"><span class="ci" data-c="Akali" data-s="48"></span>Akali</div>
+        <div class="tile"><span class="ci" data-c="Akshan" data-s="48"></span>Akshan</div>
+        <div class="tile"><span class="ci" data-c="Alistar" data-s="48"></span>Alistar</div>
+        <div class="tile dis"><span class="ci" data-c="Amumu" data-s="48"></span>Na pool</div>
+        <div class="tile"><span class="ci" data-c="Anivia" data-s="48"></span>Anivia</div>
+        <div class="tile dis"><span class="ci" data-c="Annie" data-s="48"></span>Na pool</div>
+        <div class="tile"><span class="ci" data-c="Aphelios" data-s="48"></span>Aphelios</div>
+        <div class="tile"><span class="ci" data-c="Ashe" data-s="48"></span>Ashe</div>
+        <div class="tile"><span class="ci" data-c="AurelionSol" data-s="48"></span>Aurelion Sol</div>
+        <div class="tile"><span class="ci" data-c="Azir" data-s="48"></span>Azir</div>
+        <div class="tile"><span class="ci" data-c="Bard" data-s="48"></span>Bardo</div>
+        <div class="tile"><span class="ci" data-c="Belveth" data-s="48"></span>Bel'Veth</div>
+        <div class="tile"><span class="ci" data-c="Caitlyn" data-s="48"></span>Caitlyn</div>
+        <div class="tile"><span class="ci" data-c="Camille" data-s="48"></span>Camille</div>
+        <div class="tile"><span class="ci" data-c="Cassiopeia" data-s="48"></span>Cassiopeia</div>
+        <div class="tile"><span class="ci" data-c="Chogath" data-s="48"></span>Cho'Gath</div>
+      </div>
+      <div class="small muted" style="margin-top:auto"><span class="kbd">Enter</span> escolhe o destacado · setas navegam</div>
+    </div>
+  </div>
+</div></div>
+
+<!-- 5. FORMULÁRIO -->
+<div class="fig"><h2>5 · Adicionar / editar na pool</h2>
+<div class="win">
+  <div class="side" data-nav="pool"></div>
+  <div class="main">
+    <div class="scrim"></div>
+    <div class="panel" style="gap:18px">
+      <div class="hdr"><span class="title">Adicionar à pool</span><span class="x">✕</span></div>
+      <div style="display:flex;gap:12px;align-items:center"><span class="ci" data-c="Sejuani" data-s="56"></span><div><div style="font-weight:600;font-size:16px">Sejuani</div><div class="small muted">Tanque · Lutador</div></div></div>
+      <div><div class="lbl">Rota principal *</div><div class="chips"><span class="chip">Topo</span><span class="chip on">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div></div>
+      <div><div class="lbl">Rota secundária</div><div class="chips"><span class="chip">Nenhuma</span><span class="chip on">Topo</span><span class="chip dis">Caçador</span><span class="chip">Meio</span><span class="chip">Atirador</span><span class="chip">Suporte</span></div></div>
+      <div><div class="lbl">Domínio</div><div class="seg"><span>Aprendendo</span><span>Confortável</span><span class="on">Main</span></div></div>
+      <div style="margin-top:auto;display:flex;justify-content:flex-end;gap:8px"><span class="btn">Cancelar</span><span class="btn pri">Salvar</span></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- 6. SOBRE -->
+<div class="fig"><h2>6 · Sobre</h2>
+<div class="win">
+  <div class="side" data-nav="about"></div>
+  <div class="main" style="gap:16px">
+    <div><div class="title" style="font-size:28px">Pick<span style="color:var(--pd-accent)">Diff</span></div><div class="small muted" style="margin-top:4px">Versão 0.1.0</div></div>
+    <div class="card"><div class="sec">Dados</div>
+      <div class="kv"><span>Data Dragon</span><span>Patch 16.23.1 · pt_BR</span><span>Cache</span><span>Atualizado em 20/12/2026</span><span>Atributos curados</span><span>Patch 16.23 · 120 de 173 campeões</span></div>
+    </div>
+    <div class="card small" style="line-height:1.9"><div class="sec">Atalhos</div>
+      <span class="kbd">Ctrl+1</span> aliados <span class="kbd">Ctrl+2</span> inimigos <span class="kbd">Ctrl+B</span> bans<br>
+      <span class="kbd">Enter</span> adiciona <span class="kbd">Esc</span> limpa <span class="kbd">Ctrl+L</span> limpa o draft
+    </div>
+    <div style="margin-top:auto"><div class="sec">Aviso legal</div>
+      <p class="legal" style="margin:0">PickDiff isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+    </div>
+  </div>
+</div></div>
+
+<!-- 7. ERRO -->
+<div class="fig"><h2>7 · Erro: sem internet e sem cache</h2>
+<div class="win">
+  <div class="side" data-nav="draft"></div>
+  <div class="main">
+    <div class="center">
+      <div class="bigico">!</div>
+      <b style="font-size:16px">Não foi possível carregar os campeões</b>
+      <span class="small muted">O PickDiff precisa de internet na primeira vez para baixar os dados do Data Dragon. Depois disso, ele funciona offline.</span>
+      <span class="btn pri">Tentar de novo</span>
+    </div>
+    <div class="card small"><div class="sec">Variação com cache</div>
+      <div class="status"><span>●</span>Offline · usando dados do patch 16.22</div>
+      <div class="muted" style="margin-top:4px">O app funciona normalmente, e o aviso fica no rodapé.</div>
+    </div>
+  </div>
+</div></div>
+
+</div>
+
+<script>
+  // Monta a barra lateral (igual em todos os quadros)
+  document.querySelectorAll('.side').forEach(s => {
+    const on = s.dataset.nav;
+    const nav = (id, ico, title) => `<div class="nav ${on === id ? 'on' : ''}" title="${title}"><svg><use href="#${ico}"/></svg></div>`;
+    s.innerHTML = `<div class="logo">P<b>D</b></div>` + nav('draft', 'i-draft', 'Draft') + nav('pool', 'i-pool', 'Pool') +
+      `<div class="sp"></div>` + nav('about', 'i-info', 'Sobre') + `<div class="nav pin-on" title="Sempre no topo: ligado"><svg><use href="#i-pin"/></svg></div>`;
+  });
+  // Ícones de campeão: iniciais por baixo, imagem do Data Dragon por cima
+  const DDRAGON = 'https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/';
+  document.querySelectorAll('.ci[data-c]').forEach(el => {
+    const id = el.dataset.c, s = el.dataset.s + 'px';
+    el.style.width = s; el.style.height = s;
+    el.textContent = id.slice(0, 2).toUpperCase();
+    const img = new Image();
+    img.alt = id;
+    img.onerror = () => img.remove();
+    img.src = DDRAGON + id + '.png';
+    el.appendChild(img);
+  });
+</script>
+</body>
+</html>

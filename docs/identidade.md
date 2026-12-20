@@ -58,6 +58,15 @@ Os nomes dos tokens viram variáveis CSS no JavaFX (os *looked-up colors*, defin
 | `-pd-negative` | `#FF5C7A` | Ponto negativo ("− time só AD") |
 | `-pd-warning` | `#FFB547` | Aviso, dado ausente, rota "incerta" |
 
+### Cores de dados (gráficos)
+
+| Token | Hex | Uso |
+|---|---|---|
+| `-pd-data-ad` | `#D4D7E0` | Parte de dano físico na barra AD/AP |
+| `-pd-data-ap` | `#4FC3F7` | Parte de dano mágico na barra AD/AP |
+
+> Adicionadas na tarefa 2.4. Elas não podem competir com o violeta (marca) nem com as cores de significado. Por isso foram escolhidos um cinza-claro e um azul-céu, longe do azul-petróleo do cliente da Riot. A barra sempre mostra o texto "AD 60 · AP 40" junto.
+
 **Regra:** o significado nunca depende só da cor. Os pontos positivos sempre levam "+", os negativos "−" e os avisos um ícone. Assim a interface também funciona para quem tem daltonismo.
 
 ## 5. Tipografia
