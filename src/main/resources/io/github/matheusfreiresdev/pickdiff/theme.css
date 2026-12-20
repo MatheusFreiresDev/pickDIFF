@@ -493,6 +493,32 @@
     -fx-background-insets: 0;
 }
 
+/* --- Draft --- */
+
+.suggestion-card {
+    -fx-background-color: -pd-border, -pd-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 10;
+}
+
+.reason-positive { -fx-text-fill: -pd-positive; -fx-font-size: 12px; }
+.reason-negative { -fx-text-fill: -pd-negative; -fx-font-size: 12px; }
+.reason-warning  { -fx-text-fill: -pd-warning;  -fx-font-size: 12px; }
+
+.draft-slot {
+    -fx-font-size: 12px;
+    -fx-padding: 3 6;
+    -fx-graphic-text-gap: 8;
+    -fx-min-height: 36px;
+}
+
+.profile-line {
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 4 0 0 0;
+}
+
 .legal-notice {
     -fx-text-fill: -pd-text-muted;
     -fx-font-size: 12px;
