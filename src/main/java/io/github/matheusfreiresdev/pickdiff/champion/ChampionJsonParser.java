@@ -7,6 +7,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,7 +24,7 @@ public class ChampionJsonParser {
 
     /** Lê o champion.json e devolve os campeões em ordem alfabética (pt_BR). */
     public List<Champion> parseChampions(String json) {
-        JsonNode data = requireField(mapper.readTree(json), "data");
+        JsonNode data = requireField(readTree(json), "data");
 
         List<Champion> champions = new ArrayList<>();
         for (JsonNode node : data.values()) {
@@ -37,8 +38,17 @@ public class ChampionJsonParser {
 
     /** Lê o realms/br.json e devolve a versão dos dados de campeões ("16.24.1"). */
     public String parseRealmChampionVersion(String json) {
-        JsonNode versions = requireField(mapper.readTree(json), "n");
+        JsonNode versions = requireField(readTree(json), "n");
         return requireField(versions, "champion").asString();
+    }
+
+    /** Converte o erro da Jackson (JSON quebrado) no erro do PickDiff. */
+    private JsonNode readTree(String json) {
+        try {
+            return mapper.readTree(json);
+        } catch (JacksonException e) {
+            throw new DataDragonException("JSON inválido do Data Dragon", e);
+        }
     }
 
     private Champion toChampion(JsonNode node) {

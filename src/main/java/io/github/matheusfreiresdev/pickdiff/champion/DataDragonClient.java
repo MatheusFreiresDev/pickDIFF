@@ -15,7 +15,7 @@ import java.time.Duration;
  * <p>Endereços conferidos na documentação oficial (docs/pesquisa-riot.md).
  * Os métodos bloqueiam até a resposta chegar: nunca chame na thread da interface.
  */
-public class DataDragonClient {
+public class DataDragonClient implements DataDragonSource {
 
     private static final String BASE_URL = "https://ddragon.leagueoflegends.com";
     private static final String LANGUAGE = "pt_BR";
@@ -27,11 +27,13 @@ public class DataDragonClient {
             .build();
 
     /** realms/br.json: informa a versão usada no servidor brasileiro. */
+    @Override
     public String fetchRealm() {
         return get(BASE_URL + "/realms/br.json");
     }
 
     /** champion.json da versão pedida, em pt_BR. */
+    @Override
     public String fetchChampions(String version) {
         return get(BASE_URL + "/cdn/" + version + "/data/" + LANGUAGE + "/champion.json");
     }

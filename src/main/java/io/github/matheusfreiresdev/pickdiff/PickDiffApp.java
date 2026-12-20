@@ -3,6 +3,10 @@ package io.github.matheusfreiresdev.pickdiff;
 import io.github.matheusfreiresdev.pickdiff.app.MainWindow;
 import io.github.matheusfreiresdev.pickdiff.app.WindowBounds;
 import io.github.matheusfreiresdev.pickdiff.app.WindowStateStore;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionCache;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.DataDragonClient;
+import java.nio.file.Path;
 import java.util.List;
 import javafx.application.Application;
 import javafx.geometry.Rectangle2D;
@@ -30,7 +34,9 @@ public class PickDiffApp extends Application {
         // Antes da MainWindow: o botão "sempre no topo" lê o estado atual da janela
         stage.setAlwaysOnTop(windowState.loadAlwaysOnTop());
 
-        MainWindow root = new MainWindow(stage, windowState);
+        ChampionCatalogLoader catalogLoader =
+                new ChampionCatalogLoader(new DataDragonClient(), new ChampionCache(cacheDirectory()));
+        MainWindow root = new MainWindow(stage, windowState, catalogLoader);
 
         Scene scene = new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT);
         scene.getStylesheets().add(PickDiffApp.class.getResource("theme.css").toExternalForm());
@@ -64,6 +70,16 @@ public class PickDiffApp extends Application {
             return;
         }
         windowState.saveBounds(new WindowBounds(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight()));
+    }
+
+    /**
+     * Pasta do cache: %LOCALAPPDATA%\PickDiff\cache, o lugar padrão do Windows
+     * para dados que o app pode baixar de novo.
+     */
+    private static Path cacheDirectory() {
+        String localAppData = System.getenv("LOCALAPPDATA");
+        Path base = localAppData != null ? Path.of(localAppData) : Path.of(System.getProperty("user.home"));
+        return base.resolve("PickDiff").resolve("cache");
     }
 
     /** Área útil de cada monitor (sem a barra de tarefas). */
