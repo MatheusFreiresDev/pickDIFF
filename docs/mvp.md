@@ -43,7 +43,7 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 
 **Como** jogador, **quero** ver todos os campeões com ícone e nome **para** encontrá-los rapidamente.
 
-- [ ] Ao abrir o app, ele busca a versão mais recente em `versions.json` e a lista de campeões em pt_BR.
+- [ ] Ao abrir o app, ele busca a versão usada no servidor brasileiro (`realms/br.json`) e a lista de campeões em pt_BR. *(Decidido na 4.1: o `versions.json` pode listar um patch que ainda não chegou ao BR.)*
 - [ ] Exibe ícone, nome e classes (`tags`) de cada campeão.
 - [ ] Permite buscar por nome, sem diferenciar maiúsculas e minúsculas nem acentos ("kaisa" encontra "Kai'Sa").
 - [ ] Permite filtrar por classe.
