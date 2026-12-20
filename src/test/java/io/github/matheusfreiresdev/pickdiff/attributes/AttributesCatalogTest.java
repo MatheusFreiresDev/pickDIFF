@@ -23,7 +23,7 @@ class AttributesCatalogTest {
     @Test
     @DisplayName("campeão fora da base não é erro: vem vazio")
     void missingIsEmpty() {
-        assertTrue(AttributesCatalog.loadEmbedded().find("Hwei").isEmpty());
+        assertTrue(AttributesCatalog.loadEmbedded().find("CampeaoQueNaoExiste").isEmpty());
     }
 
     @Test
