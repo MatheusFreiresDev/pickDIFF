@@ -27,9 +27,9 @@
 - [x] Pesquisar documentação e políticas da Riot → [pesquisa-riot.md](pesquisa-riot.md)
 - [x] Criar repositório GitHub → [MatheusFreiresDev/pickDIFF](https://github.com/MatheusFreiresDev/pickDIFF)
 
-### 02 — Design da aplicação · 1/5
+### 02 — Design da aplicação · 2/5
 - [x] 2.1 Arquitetura de informação e fluxos → [design/fluxos.md](design/fluxos.md)
-- [ ] 2.2 Wireframes (Draft, Pool, Sobre, seletor de campeões, navegação)
+- [x] 2.2 Wireframes (Draft, Pool, Sobre, seletor de campeões, navegação) → [design/wireframes.html](design/wireframes.html)
 - [ ] 2.3 Componentes e controles JavaFX correspondentes
 - [ ] 2.4 Mockups em alta fidelidade (HTML)
 - [ ] 2.5 Validação contra os critérios de aceite
