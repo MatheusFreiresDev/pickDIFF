@@ -82,6 +82,13 @@
                         <!-- O JavaFX carrega bibliotecas nativas; o Java 25 exige autorização explícita -->
                         <option>--enable-native-access=javafx.graphics</option>
                     </options>
+                    <!-- javafx:jlink: gera um pacote com um Java próprio, que roda sem instalar nada -->
+                    <launcher>PickDiff</launcher>
+                    <jlinkImageName>PickDiff</jlinkImageName>
+                    <jlinkZipName>PickDiff-windows</jlinkZipName>
+                    <stripDebug>true</stripDebug>
+                    <noHeaderFiles>true</noHeaderFiles>
+                    <noManPages>true</noManPages>
                 </configuration>
             </plugin>
         </plugins>
