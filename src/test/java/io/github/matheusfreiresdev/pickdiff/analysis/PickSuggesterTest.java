@@ -93,6 +93,23 @@ class PickSuggesterTest {
     }
 
     @Test
+    @DisplayName("inimigos: controle contra iniciação forte, pressão cedo contra time que escala e aviso de dano")
+    void enemyRules() {
+        AttributesCatalog attributes = new AttributesCatalog(List.of(
+                new ChampionAttributes("EnemyEngage", List.of(Lane.JUNGLE), DamageType.AD, 1, 3, Scaling.LATE),
+                new ChampionAttributes("EnemyLate", List.of(Lane.BOTTOM), DamageType.AD, 0, 0, Scaling.LATE),
+                new ChampionAttributes("Mine", List.of(Lane.MID), DamageType.AP, 2, 0, Scaling.EARLY)), "teste");
+        Pool pool = new Pool(List.of(PoolEntry.of("Mine", Lane.MID, Mastery.COMFORTABLE)));
+
+        Suggestion only = new PickSuggester(attributes)
+                .suggest(List.of(), List.of("EnemyEngage", "EnemyLate"), pool, Optional.empty()).getFirst();
+
+        assertTrue(hasReason(only, Kind.POSITIVE, "responder à iniciação"));
+        assertTrue(hasReason(only, Kind.POSITIVE, "escala para o fim"));
+        assertTrue(hasReason(only, Kind.WARNING, "físico (AD)"));
+    }
+
+    @Test
     @DisplayName("domínio pesa: Main vence Aprendendo quando a composição empata")
     void masteryWeighs() {
         Pool pool = new Pool(List.of(

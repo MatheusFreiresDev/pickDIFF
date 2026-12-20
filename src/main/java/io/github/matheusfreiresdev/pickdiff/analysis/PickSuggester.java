@@ -23,8 +23,8 @@ import java.util.Set;
  * regra que pesa na nota também vira uma justificativa na tela, então o
  * jogador sempre vê por que um campeão subiu ou desceu.
  *
- * <p>No MVP, as sugestões olham só para o próprio time e para o domínio do
- * jogador; o time inimigo aparece na análise, mas não muda a nota (mvp.md, H6).
+ * <p>Olha o domínio do jogador, o próprio time e, com peso menor, o time
+ * inimigo. Isso amplia a decisão original da H6 (mvp.md), a pedido do usuário.
  */
 public class PickSuggester {
 
@@ -48,6 +48,10 @@ public class PickSuggester {
     /** Mudança mínima (em fração) para dizer que o dano ficou "mais equilibrado". */
     static final double BALANCE_STEP = 0.05;
     static final int LOW_TEAM_CC = 3;
+    static final int ENEMY_MATCHUP = 1;
+    /** Quantos inimigos com o mesmo ritmo formam uma "tendência". */
+    static final int ENEMY_TREND = 2;
+    static final int HIGH_ENEMY_CC = 8;
 
     private final AttributesCatalog attributes;
 
@@ -64,13 +68,14 @@ public class PickSuggester {
         Set<String> taken = new HashSet<>(allies);
         taken.addAll(enemies);
         TeamProfile team = TeamProfile.of(allies, attributes);
+        TeamProfile enemy = TeamProfile.of(enemies, attributes);
 
         List<Suggestion> suggestions = new ArrayList<>();
         for (PoolEntry entry : pool.entries()) {
             if (taken.contains(entry.championId()) || !playsLane(entry, myLane)) {
                 continue;
             }
-            suggestions.add(score(entry, team, myLane));
+            suggestions.add(score(entry, team, enemy, myLane));
         }
         suggestions.sort(Comparator.comparingInt(Suggestion::score).reversed()
                 .thenComparing(s -> s.entry().mastery(), Comparator.reverseOrder())
@@ -84,7 +89,7 @@ public class PickSuggester {
                 || entry.secondaryLane().equals(myLane);
     }
 
-    private Suggestion score(PoolEntry entry, TeamProfile team, Optional<Lane> myLane) {
+    private Suggestion score(PoolEntry entry, TeamProfile team, TeamProfile enemy, Optional<Lane> myLane) {
         List<Reason> reasons = new ArrayList<>();
         int score = entry.mastery().level() * POINTS_PER_MASTERY_LEVEL;
 
@@ -109,7 +114,50 @@ public class PickSuggester {
         score += engageRule(champion, team, reasons);
         score += ccRule(champion, team, reasons);
         score += scalingRule(champion, team, reasons);
+        score += enemyRules(champion, team, enemy, reasons);
         return new Suggestion(entry, score, reasons);
+    }
+
+    /**
+     * Regras que olham o time inimigo. Usam só os atributos que a base tem
+     * (dano, CC, iniciação, escalamento): não há dado de sustentação, mobilidade
+     * ou alcance, então o motor não fala disso.
+     */
+    private int enemyRules(ChampionAttributes champion, TeamProfile team, TeamProfile enemy, List<Reason> reasons) {
+        if (enemy.withData() == 0) {
+            return 0;
+        }
+        int points = 0;
+
+        // Iniciação forte do outro lado: quem tem controle consegue responder
+        if (enemy.maxEngage() >= 3 && champion.cc() >= 2) {
+            reasons.add(new Reason(Kind.POSITIVE, "Tem controle para responder à iniciação forte dos inimigos"));
+            points += ENEMY_MATCHUP;
+        }
+
+        // Ritmo de jogo: punir o inimigo que precisa de tempo, ou sofrer contra quem é forte cedo
+        int enemyLate = enemy.scaling().get(Scaling.LATE);
+        int enemyEarly = enemy.scaling().get(Scaling.EARLY);
+        if (enemyLate >= ENEMY_TREND && champion.scaling() == Scaling.EARLY) {
+            reasons.add(new Reason(Kind.POSITIVE, "Pressiona cedo um time inimigo que escala para o fim"));
+            points += ENEMY_MATCHUP;
+        } else if (enemyEarly >= ENEMY_TREND && champion.scaling() == Scaling.LATE
+                && team.scaling().get(Scaling.EARLY) == 0) {
+            reasons.add(new Reason(Kind.NEGATIVE, "Inimigos são fortes cedo, e ele e seu time precisam de tempo"));
+            points -= ENEMY_MATCHUP;
+        }
+
+        // Muito controle do outro lado: aviso, sem nota (não temos dado de mobilidade/limpeza)
+        if (enemy.totalCc() >= HIGH_ENEMY_CC && champion.engage() >= 3) {
+            reasons.add(new Reason(Kind.WARNING, "Inimigos têm muito controle: entrar primeiro é arriscado"));
+        }
+
+        // Dano inimigo concentrado num tipo: informativo, ajuda a planejar a build
+        if (enemy.withData() >= MIN_ALLIES_FOR_DAMAGE_RULE && Math.abs(enemy.physicalShare() - 0.5) >= SKEWED_SHARE - 0.5) {
+            String side = enemy.physicalShare() >= 0.5 ? "físico (AD)" : "mágico (AP)";
+            reasons.add(new Reason(Kind.WARNING, "Dano inimigo é quase todo " + side + ": vale defesa contra ele"));
+        }
+        return points;
     }
 
     /**
