@@ -32,8 +32,11 @@ public class PickDiffApp extends Application {
 
         MainWindow root = new MainWindow(stage, windowState);
 
+        Scene scene = new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT);
+        scene.getStylesheets().add(PickDiffApp.class.getResource("theme.css").toExternalForm());
+
         stage.setTitle("PickDiff");
-        stage.setScene(new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT));
+        stage.setScene(scene);
         stage.setMinWidth(CONTENT_WIDTH);
         stage.setMinHeight(MIN_HEIGHT);
 

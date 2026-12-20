@@ -1,0 +1,143 @@
+/*
+ * Tema do PickDiff: identidade "Violeta tático" (docs/identidade.md).
+ *
+ * Os tokens -pd-* são "looked-up colors": definidos em .root e usados
+ * pelo nome em qualquer regra abaixo.
+ */
+
+/*
+ * Fontes embutidas (licença OFL, textos em fonts/OFL-*.txt).
+ * Atenção: no JavaFX cada peso estático é uma FAMÍLIA própria
+ * ("Inter", "Inter Medium", "Inter SemiBold"). Para trocar o peso, troque
+ * a família. -fx-font-weight criaria um negrito falso a partir da Regular.
+ */
+@font-face { src: url("fonts/Inter-Regular.ttf"); }
+@font-face { src: url("fonts/Inter-Medium.ttf"); }
+@font-face { src: url("fonts/Inter-SemiBold.ttf"); }
+@font-face { src: url("fonts/ChakraPetch-SemiBold.ttf"); }
+
+.root {
+    /* --- Tokens da identidade --- */
+    -pd-bg: #0F1016;
+    -pd-surface: #181A23;
+    -pd-surface-hover: #1F2230;
+    -pd-border: #262938;
+    -pd-border-strong: #646A82;
+    -pd-text: #E6E8EF;
+    -pd-text-muted: #8A8FA3;
+    -pd-accent: #7C5CFF;
+    -pd-accent-strong: #6A4BEB;
+    -pd-accent-text: #9B85FF;
+    -pd-positive: #3DDC97;
+    -pd-negative: #FF5C7A;
+    -pd-warning: #FFB547;
+
+    /*
+     * --- Ponte com o tema padrão do JavaFX (Modena) ---
+     * O Modena calcula as cores dos controles a partir destas variáveis.
+     * Redefinindo-as, todos os controles padrão (campos, botões, menus,
+     * tooltips) já nascem no tema escuro, sem estilizar um por um.
+     */
+    -fx-base: -pd-surface;
+    -fx-background: -pd-bg;
+    -fx-control-inner-background: -pd-bg;
+    -fx-accent: -pd-accent-strong;
+    -fx-focus-color: -pd-accent;
+    -fx-faint-focus-color: transparent;
+    -fx-text-base-color: -pd-text;
+    -fx-text-background-color: -pd-text;
+    -fx-text-inner-color: -pd-text;
+
+    -fx-background-color: -pd-bg;
+    -fx-font-family: "Inter";
+    -fx-font-size: 14px;
+}
+
+/* --- Barra lateral --- */
+
+.sidebar {
+    -fx-background-color: -pd-surface;
+    -fx-border-color: -pd-border;
+    -fx-border-width: 0 1 0 0;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.nav-button:hover {
+    -fx-background-color: -pd-surface-hover;
+}
+
+/*
+ * Item ativo: duas camadas de fundo. A primeira (violeta) fica inteira;
+ * a segunda começa 3 px à direita. O que sobra da primeira vira a faixa
+ * de 3 px à esquerda do mockup.
+ * A segunda camada precisa ser opaca (senão o violeta de baixo apareceria
+ * no botão todo): #282547 = 16% de -pd-accent misturado sobre -pd-surface.
+ */
+.nav-button:selected {
+    -fx-background-color: -pd-accent, #282547;
+    -fx-background-insets: 0, 0 0 0 3;
+    -fx-background-radius: 8, 0 8 8 0;
+}
+
+/* Ícones SVG: só contorno, como no mockup */
+.nav-button .icon {
+    -fx-fill: transparent;
+    -fx-stroke: -pd-text-muted;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.nav-button:hover .icon {
+    -fx-stroke: -pd-text;
+}
+
+.nav-button:selected .icon {
+    -fx-stroke: -pd-accent;
+}
+
+/* "Sempre no topo" é um interruptor, não um destino: sem fundo quando ligado */
+.pin-button:selected {
+    -fx-background-color: transparent;
+}
+
+.pin-button:selected:hover {
+    -fx-background-color: -pd-surface-hover;
+}
+
+/* --- Telas --- */
+
+.screen-title {
+    -fx-font-family: "Chakra Petch SemiBold";
+    -fx-font-size: 24px;
+}
+
+.text-muted {
+    -fx-text-fill: -pd-text-muted;
+}
+
+.section-label {
+    -fx-font-family: "Inter Medium";
+    -fx-text-fill: -pd-text-muted;
+    -fx-font-size: 11px;
+}
+
+.legal-notice {
+    -fx-text-fill: -pd-text-muted;
+    -fx-font-size: 12px;
+}
+
+/* --- Controles padrão --- */
+
+.tooltip {
+    -fx-background-color: -pd-surface-hover;
+    -fx-background-radius: 6;
+    -fx-text-fill: -pd-text;
+    -fx-font-size: 12px;
+}

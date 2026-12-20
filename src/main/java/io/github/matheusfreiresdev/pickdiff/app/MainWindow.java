@@ -8,6 +8,7 @@ import java.util.Map;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -15,6 +16,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 
 /**
@@ -27,6 +29,9 @@ public class MainWindow extends BorderPane {
 
     private static final double SIDEBAR_WIDTH = 56;
     private static final double NAV_BUTTON_SIZE = 40;
+
+    /** Ícone de alfinete do "sempre no topo" (grade 24×24). */
+    private static final String PIN_ICON_PATH = "M9 4h6l-1 5 3 3H7l3-3-1-5zM12 12v8";
 
     private final Map<Screen, Node> views = new EnumMap<>(Screen.class);
     private final ToggleGroup navigation = new ToggleGroup();
@@ -63,7 +68,7 @@ public class MainWindow extends BorderPane {
     }
 
     private ToggleButton navButton(Screen screen) {
-        ToggleButton button = new ToggleButton(screen.title());
+        ToggleButton button = new ToggleButton(screen.title(), icon(screen.iconPath()));
         button.setUserData(screen);
         button.setToggleGroup(navigation);
         button.setTooltip(new Tooltip(screen.title()));
@@ -73,10 +78,11 @@ public class MainWindow extends BorderPane {
 
     /** Liga e desliga "sempre no topo" e guarda a escolha (RNF9). */
     private ToggleButton alwaysOnTopButton(Stage stage, WindowStateStore windowState) {
-        ToggleButton button = new ToggleButton("Topo");
+        ToggleButton button = new ToggleButton("Sempre no topo", icon(PIN_ICON_PATH));
         button.setSelected(stage.isAlwaysOnTop());
         button.setTooltip(new Tooltip("Sempre no topo"));
         styleAsSidebarButton(button);
+        button.getStyleClass().add("pin-button");
 
         button.selectedProperty().addListener((observable, wasOn, isOn) -> {
             stage.setAlwaysOnTop(isOn);
@@ -85,10 +91,22 @@ public class MainWindow extends BorderPane {
         return button;
     }
 
+    /**
+     * Botão quadrado só com ícone. O texto continua no botão (escondido por
+     * GRAPHIC_ONLY) para leitores de tela saberem o nome dele.
+     */
     private static void styleAsSidebarButton(ToggleButton button) {
         button.getStyleClass().add("nav-button");
+        button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         button.setMinSize(NAV_BUTTON_SIZE, NAV_BUTTON_SIZE);
         button.setPrefSize(NAV_BUTTON_SIZE, NAV_BUTTON_SIZE);
+    }
+
+    private static SVGPath icon(String path) {
+        SVGPath icon = new SVGPath();
+        icon.setContent(path);
+        icon.getStyleClass().add("icon");
+        return icon;
     }
 
     private void show(Screen screen) {

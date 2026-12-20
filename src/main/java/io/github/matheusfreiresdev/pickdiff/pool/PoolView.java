@@ -11,6 +11,9 @@ public class PoolView extends VBox {
         Label title = new Label("Pool");
         title.getStyleClass().add("screen-title");
 
-        getChildren().addAll(title, new Label("Em construção: sua pool de campeões (Etapa 05)."));
+        Label placeholder = new Label("Em construção: sua pool de campeões (Etapa 05).");
+        placeholder.getStyleClass().add("text-muted");
+
+        getChildren().addAll(title, placeholder);
     }
 }

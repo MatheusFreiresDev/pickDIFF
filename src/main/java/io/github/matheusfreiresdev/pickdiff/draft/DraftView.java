@@ -11,6 +11,9 @@ public class DraftView extends VBox {
         Label title = new Label("Draft");
         title.getStyleClass().add("screen-title");
 
-        getChildren().addAll(title, new Label("Em construção: análise de draft (Etapa 08)."));
+        Label placeholder = new Label("Em construção: análise de draft (Etapa 08).");
+        placeholder.getStyleClass().add("text-muted");
+
+        getChildren().addAll(title, placeholder);
     }
 }

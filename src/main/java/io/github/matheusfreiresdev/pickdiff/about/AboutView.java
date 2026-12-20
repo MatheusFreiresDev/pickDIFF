@@ -20,11 +20,13 @@ public class AboutView extends VBox {
         title.getStyleClass().add("screen-title");
 
         Label version = new Label("Versão 0.1.0");
+        version.getStyleClass().add("text-muted");
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        Label legalTitle = new Label("Aviso legal");
+        Label legalTitle = new Label("AVISO LEGAL");
+        legalTitle.getStyleClass().add("section-label");
         Label legal = new Label(LEGAL_NOTICE);
         legal.setWrapText(true);
         legal.getStyleClass().add("legal-notice");
