@@ -36,12 +36,12 @@
 
 > O dashboard saiu do MVP (não há estatísticas sem a Riot API) e volta com a Etapa 07. O catálogo virou um componente seletor, sem tela própria.
 
-### 03 — Estrutura desktop · 2/5
+### 03 — Estrutura desktop · 4/5
 - [x] Configurar JavaFX e Maven
 - [x] Criar janela independente
-- [ ] Implementar navegação
+- [x] Implementar navegação
 - [ ] Aplicar tema visual
-- [ ] Configurar gerenciamento de telas
+- [x] Configurar gerenciamento de telas
 
 ### 04 — Dados dos campeões · 0/4
 - [ ] Integrar Data Dragon (versão + lista em pt_BR)

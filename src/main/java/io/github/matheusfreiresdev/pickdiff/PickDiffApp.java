@@ -1,13 +1,12 @@
 package io.github.matheusfreiresdev.pickdiff;
 
+import io.github.matheusfreiresdev.pickdiff.app.MainWindow;
 import io.github.matheusfreiresdev.pickdiff.app.WindowBounds;
 import io.github.matheusfreiresdev.pickdiff.app.WindowStateStore;
 import java.util.List;
 import javafx.application.Application;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -28,14 +27,15 @@ public class PickDiffApp extends Application {
 
     @Override
     public void start(Stage stage) {
-        Label label = new Label("PickDiff");
-        StackPane root = new StackPane(label);
+        // Antes da MainWindow: o botão "sempre no topo" lê o estado atual da janela
+        stage.setAlwaysOnTop(windowState.loadAlwaysOnTop());
+
+        MainWindow root = new MainWindow(stage, windowState);
 
         stage.setTitle("PickDiff");
         stage.setScene(new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT));
         stage.setMinWidth(CONTENT_WIDTH);
         stage.setMinHeight(MIN_HEIGHT);
-        stage.setAlwaysOnTop(windowState.loadAlwaysOnTop());
 
         restoreBounds(stage);
         stage.setOnHiding(event -> saveBounds(stage));
