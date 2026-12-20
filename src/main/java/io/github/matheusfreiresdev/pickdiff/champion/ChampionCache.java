@@ -1,11 +1,11 @@
 package io.github.matheusfreiresdev.pickdiff.champion;
 
+import io.github.matheusfreiresdev.pickdiff.storage.AtomicFiles;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -48,7 +48,7 @@ public class ChampionCache {
     /** Salva o JSON de uma versão e apaga as versões antigas. */
     public void save(String version, String json) {
         try {
-            writeAtomically(root.resolve(version).resolve(FILE_NAME), json.getBytes(StandardCharsets.UTF_8));
+            AtomicFiles.write(root.resolve(version).resolve(FILE_NAME), json.getBytes(StandardCharsets.UTF_8));
             deleteVersionsOtherThan(version);
         } catch (IOException e) {
             throw new UncheckedIOException("Não foi possível salvar o cache em " + root, e);
@@ -65,7 +65,7 @@ public class ChampionCache {
     public Path saveIcon(String version, String imageFile, byte[] png) {
         Path icon = iconPath(version, imageFile);
         try {
-            writeAtomically(icon, png);
+            AtomicFiles.write(icon, png);
             return icon;
         } catch (IOException e) {
             throw new UncheckedIOException("Não foi possível salvar o ícone " + icon, e);
@@ -77,16 +77,6 @@ public class ChampionCache {
         return root.resolve(version).resolve("img").resolve(imageFile);
     }
 
-    /**
-     * Escreve num arquivo temporário e só depois renomeia: se o app fechar
-     * no meio da escrita, o arquivo antigo continua inteiro.
-     */
-    private static void writeAtomically(Path target, byte[] content) throws IOException {
-        Files.createDirectories(target.getParent());
-        Path temp = target.resolveSibling(target.getFileName() + ".tmp");
-        Files.write(temp, content);
-        Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-    }
 
     private void deleteVersionsOtherThan(String version) throws IOException {
         List<Path> old;
