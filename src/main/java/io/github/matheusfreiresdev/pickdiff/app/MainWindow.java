@@ -1,8 +1,9 @@
 package io.github.matheusfreiresdev.pickdiff.app;
 
 import io.github.matheusfreiresdev.pickdiff.about.AboutView;
-import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
+import io.github.matheusfreiresdev.pickdiff.pool.PoolStore;
 import io.github.matheusfreiresdev.pickdiff.draft.DraftView;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolView;
 import java.util.EnumMap;
@@ -38,13 +39,11 @@ public class MainWindow extends BorderPane {
     private final Map<Screen, Node> views = new EnumMap<>(Screen.class);
     private final ToggleGroup navigation = new ToggleGroup();
 
-    public MainWindow(Stage stage, WindowStateStore windowState,
-                      ChampionCatalogLoader catalogLoader, ChampionIconLoader iconLoader) {
-        // Todas as telas nascem aqui, já na abertura: assim a Pool começa a
-        // carregar os campeões antes mesmo de o usuário abri-la.
-        for (Screen screen : Screen.values()) {
-            views.put(screen, createView(screen, catalogLoader, iconLoader));
-        }
+    public MainWindow(Stage stage, WindowStateStore windowState, ChampionCatalogService catalogService,
+                      ChampionIconLoader iconLoader, PoolStore poolStore, PoolStore.LoadResult savedPool) {
+        views.put(Screen.DRAFT, withMargin(new DraftView()));
+        views.put(Screen.POOL, withMargin(new PoolView(catalogService, iconLoader, poolStore, savedPool)));
+        views.put(Screen.ABOUT, withMargin(new AboutView()));
 
         ToggleButton draft = navButton(Screen.DRAFT);
         ToggleButton pool = navButton(Screen.POOL);
@@ -122,12 +121,7 @@ public class MainWindow extends BorderPane {
         setCenter(views.get(screen));
     }
 
-    private static Node createView(Screen screen, ChampionCatalogLoader catalogLoader, ChampionIconLoader iconLoader) {
-        Node view = switch (screen) {
-            case DRAFT -> new DraftView();
-            case POOL -> new PoolView(catalogLoader, iconLoader);
-            case ABOUT -> new AboutView();
-        };
+    private static Node withMargin(Node view) {
         BorderPane.setMargin(view, new Insets(16, 12, 16, 12));
         return view;
     }

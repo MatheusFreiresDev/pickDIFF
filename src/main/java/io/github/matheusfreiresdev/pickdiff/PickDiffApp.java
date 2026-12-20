@@ -5,8 +5,10 @@ import io.github.matheusfreiresdev.pickdiff.app.WindowBounds;
 import io.github.matheusfreiresdev.pickdiff.app.WindowStateStore;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCache;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
+import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.DataDragonClient;
+import io.github.matheusfreiresdev.pickdiff.pool.PoolStore;
 import java.nio.file.Path;
 import java.util.List;
 import javafx.application.Application;
@@ -35,10 +37,18 @@ public class PickDiffApp extends Application {
         // Antes da MainWindow: o botão "sempre no topo" lê o estado atual da janela
         stage.setAlwaysOnTop(windowState.loadAlwaysOnTop());
 
+        // Aqui o app é "montado": cada peça recebe as dependências de que precisa
         DataDragonClient dataDragon = new DataDragonClient();
         ChampionCache cache = new ChampionCache(cacheDirectory());
-        MainWindow root = new MainWindow(stage, windowState,
-                new ChampionCatalogLoader(dataDragon, cache), new ChampionIconLoader(dataDragon, cache));
+        ChampionCatalogService catalogService = new ChampionCatalogService(new ChampionCatalogLoader(dataDragon, cache));
+
+        // A pool é um arquivo pequeno e local: ler aqui mesmo, na thread da interface, é instantâneo
+        PoolStore poolStore = new PoolStore(dataDirectory().resolve("pool.json"));
+        PoolStore.LoadResult savedPool = poolStore.load();
+
+        MainWindow root = new MainWindow(stage, windowState, catalogService,
+                new ChampionIconLoader(dataDragon, cache), poolStore, savedPool);
+        catalogService.load();
 
         Scene scene = new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT);
         scene.getStylesheets().add(PickDiffApp.class.getResource("theme.css").toExternalForm());
@@ -82,6 +92,16 @@ public class PickDiffApp extends Application {
         String localAppData = System.getenv("LOCALAPPDATA");
         Path base = localAppData != null ? Path.of(localAppData) : Path.of(System.getProperty("user.home"));
         return base.resolve("PickDiff").resolve("cache");
+    }
+
+    /**
+     * Pasta dos dados do usuário: %APPDATA%\PickDiff. Diferente do cache, o que
+     * fica aqui não pode ser baixado de novo.
+     */
+    private static Path dataDirectory() {
+        String appData = System.getenv("APPDATA");
+        Path base = appData != null ? Path.of(appData) : Path.of(System.getProperty("user.home"));
+        return base.resolve("PickDiff");
     }
 
     /** Área útil de cada monitor (sem a barra de tarefas). */

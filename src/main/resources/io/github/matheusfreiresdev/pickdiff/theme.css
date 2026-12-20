@@ -224,6 +224,80 @@
     -fx-padding: 0;
 }
 
+/* --- Pool (mockup, quadro 3) --- */
+
+.pool-group-header {
+    -fx-padding: 0 0 4 0;
+}
+
+.pool-group-header .label {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+.pool-row {
+    -fx-min-height: 38px;
+    -fx-padding: 3 6;
+    -fx-background-radius: 6;
+}
+
+.pool-row:hover {
+    -fx-background-color: -pd-surface-hover;
+}
+
+.pool-row-name {
+    -fx-font-size: 13px;
+}
+
+.pool-empty-lane {
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 6;
+    -fx-border-color: -pd-border;
+    -fx-border-style: dashed;
+    -fx-border-radius: 6;
+}
+
+.lane-tag {
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+    -fx-padding: 1 7;
+    -fx-border-color: -pd-border-strong;
+    -fx-border-radius: 6;
+}
+
+.empty-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-size: 16px;
+}
+
+.legend-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* Medidor em pontos (DotMeter) */
+.dot-meter {
+    -fx-alignment: center-left;
+}
+
+.dot,
+.dot-filled {
+    -fx-min-width: 7px;
+    -fx-min-height: 7px;
+    -fx-max-width: 7px;
+    -fx-max-height: 7px;
+    -fx-background-radius: 3.5;
+    /* border-strong, e não border: o ponto vazio carrega informação (o nível),
+       então precisa de contraste 3:1 com o fundo, como os contornos de controle */
+    -fx-background-color: -pd-border-strong;
+}
+
+.dot-filled {
+    -fx-background-color: -pd-accent;
+}
+
 .legal-notice {
     -fx-text-fill: -pd-text-muted;
     -fx-font-size: 12px;

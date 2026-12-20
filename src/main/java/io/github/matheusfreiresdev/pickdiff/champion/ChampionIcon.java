@@ -19,24 +19,10 @@ public class ChampionIcon extends StackPane {
 
     private static final double CORNER_RADIUS = 6;
 
+    private final ImageView image = new ImageView();
+
     public ChampionIcon(Champion champion, String version, ChampionIconLoader iconLoader, double size) {
-        getStyleClass().add("champion-icon");
-        setMinSize(size, size);
-        setPrefSize(size, size);
-        setMaxSize(size, size);
-
-        Label initials = new Label(initials(champion.name()));
-        initials.getStyleClass().add("champion-initials");
-
-        ImageView image = new ImageView();
-        image.setFitWidth(size);
-        image.setFitHeight(size);
-        Rectangle clip = new Rectangle(size, size); // cantos arredondados na imagem
-        clip.setArcWidth(CORNER_RADIUS * 2);
-        clip.setArcHeight(CORNER_RADIUS * 2);
-        image.setClip(clip);
-
-        getChildren().addAll(initials, image);
+        this(champion.name(), size);
         Tooltip.install(this, new Tooltip(tooltipText(champion)));
 
         iconLoader.iconFile(version, champion).thenAccept(file ->
@@ -45,6 +31,29 @@ public class ChampionIcon extends StackPane {
                 // O último "true" do Image também lê o arquivo em segundo plano.
                 Platform.runLater(() -> image.setImage(new Image(file.toUri().toString(), size, size, true, true, true))));
         // Se falhar, não fazemos nada: as iniciais continuam visíveis
+    }
+
+    /**
+     * Só as iniciais, sem imagem: para quando o catálogo ainda não chegou ou
+     * não conhece o campeão (por exemplo, cache antigo e sem internet).
+     */
+    public ChampionIcon(String name, double size) {
+        getStyleClass().add("champion-icon");
+        setMinSize(size, size);
+        setPrefSize(size, size);
+        setMaxSize(size, size);
+
+        Label initials = new Label(initials(name));
+        initials.getStyleClass().add("champion-initials");
+
+        image.setFitWidth(size);
+        image.setFitHeight(size);
+        Rectangle clip = new Rectangle(size, size); // cantos arredondados na imagem
+        clip.setArcWidth(CORNER_RADIUS * 2);
+        clip.setArcHeight(CORNER_RADIUS * 2);
+        image.setClip(clip);
+
+        getChildren().addAll(initials, image);
     }
 
     /** "Cho'Gath" vira "CH", "Dr. Mundo" vira "DR". */

@@ -49,10 +49,10 @@
 - [x] Exibir imagens e informações
 - [x] Implementar busca e filtros
 
-### 05 — Pool de campeões · 0/4
+### 05 — Pool de campeões · 2/4
 - [ ] Cadastrar campeões (rota principal/secundária, domínio)
-- [ ] Organizar por rota
-- [ ] Persistir localmente
+- [x] Organizar por rota
+- [x] Persistir localmente
 - [ ] Editar e remover campeões
 
 ### 05b — Base de atributos curada · 0/4 *(nova)*
