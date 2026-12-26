@@ -513,6 +513,53 @@
     -fx-min-height: 36px;
 }
 
+/* Rota deduzida de um inimigo (H4b) */
+.lane-menu {
+    -fx-font-size: 11px;
+    -fx-padding: 0 2;
+    -fx-min-height: 36px;
+    -fx-background-color: transparent;
+    -fx-border-color: -pd-border-strong;
+    -fx-border-radius: 6;
+    -fx-text-fill: -pd-text-muted;
+}
+
+.lane-menu > .label {
+    -fx-text-fill: -pd-text-muted;
+}
+
+/* Incerta: âmbar tracejado + "?" no texto */
+.lane-menu.lane-uncertain {
+    -fx-border-color: -pd-warning;
+    -fx-border-style: dashed;
+}
+
+.lane-menu.lane-uncertain > .label {
+    -fx-text-fill: -pd-warning;
+}
+
+/* Corrigida: violeta + "✓" no texto */
+.lane-menu.lane-fixed {
+    -fx-border-color: -pd-accent;
+}
+
+.lane-menu.lane-fixed > .label {
+    -fx-text-fill: -pd-accent-text;
+}
+
+/* Provável oponente da sua rota */
+.draft-slot-opponent {
+    -fx-background-color: #1E1B33;
+    -fx-background-radius: 8;
+}
+
+.vs-tag {
+    -fx-font-family: "Chakra Petch SemiBold";
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-accent-text;
+    -fx-padding: 0 2 0 4;
+}
+
 /* Ban: só o ícone, esmaecido (o campeão está fora da partida) */
 .ban-chip {
     -fx-padding: 2;
