@@ -65,8 +65,18 @@ public class PickSuggester {
      * @param myLane  sua rota; vazio = considera a pool inteira
      */
     public List<Suggestion> suggest(List<String> allies, List<String> enemies, Pool pool, Optional<Lane> myLane) {
+        return suggest(allies, enemies, List.of(), pool, myLane);
+    }
+
+    /**
+     * @param bans campeões banidos: indisponíveis para os dois times, então
+     *             nunca são sugeridos (e não entram no perfil de ninguém)
+     */
+    public List<Suggestion> suggest(List<String> allies, List<String> enemies, List<String> bans,
+                                    Pool pool, Optional<Lane> myLane) {
         Set<String> taken = new HashSet<>(allies);
         taken.addAll(enemies);
+        taken.addAll(bans);
         TeamProfile team = TeamProfile.of(allies, attributes);
         TeamProfile enemy = TeamProfile.of(enemies, attributes);
 

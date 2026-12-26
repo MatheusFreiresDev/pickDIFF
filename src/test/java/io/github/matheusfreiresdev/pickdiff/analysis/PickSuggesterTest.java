@@ -135,6 +135,19 @@ class PickSuggesterTest {
     }
 
     @Test
+    @DisplayName("campeão banido nunca é sugerido")
+    void skipsBanned() {
+        Pool pool = new Pool(List.of(
+                PoolEntry.of("ApJungle", Lane.JUNGLE, Mastery.MAIN),
+                PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.LEARNING)));
+
+        List<Suggestion> result = suggester.suggest(List.of(), List.of(), List.of("ApJungle"), pool,
+                Optional.of(Lane.JUNGLE));
+
+        assertEquals(List.of("AdJungle"), result.stream().map(s -> s.entry().championId()).toList());
+    }
+
+    @Test
     @DisplayName("rota secundária entra, com penalidade e justificativa")
     void secondaryLane() {
         Pool pool = new Pool(List.of(

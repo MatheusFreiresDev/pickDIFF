@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -49,8 +50,8 @@ public class ChampionPickerPane extends VBox {
     /** Campeão → célula, na ordem alfabética do catálogo. */
     private final Map<Champion, Cell> cells = new LinkedHashMap<>();
 
-    private Predicate<Champion> unavailable = champion -> false;
-    private String unavailableLabel = "";
+    /** Motivo de um campeão estar indisponível ("Na pool", "Banido"...); vazio = disponível. */
+    private Function<Champion, Optional<String>> unavailableReason = champion -> Optional.empty();
     private Consumer<Champion> onPick = champion -> { };
     private Champion highlighted;
 
@@ -97,13 +98,12 @@ public class ChampionPickerPane extends VBox {
      * Prepara o seletor para um novo uso: limpa a busca, volta para "Todos" e
      * aplica a regra de indisponível desta tela.
      *
-     * @param unavailable      quais campeões não podem ser escolhidos agora
-     * @param unavailableLabel texto no lugar do nome deles ("Na pool")
+     * @param unavailableReason por que um campeão não pode ser escolhido agora; o texto
+     *                          aparece no lugar do nome dele. Vazio = disponível.
      * @param onPick           o que fazer com o campeão escolhido
      */
-    public void prepare(Predicate<Champion> unavailable, String unavailableLabel, Consumer<Champion> onPick) {
-        this.unavailable = unavailable;
-        this.unavailableLabel = unavailableLabel;
+    public void prepare(Function<Champion, Optional<String>> unavailableReason, Consumer<Champion> onPick) {
+        this.unavailableReason = unavailableReason;
         this.onPick = onPick;
         search.clear();
         classFilter.selectToggle(allClasses);
@@ -140,7 +140,7 @@ public class ChampionPickerPane extends VBox {
         grid.getChildren().setAll(visible.stream().map(champion -> cells.get(champion).node).toList());
 
         // Destaca o primeiro disponível: é ele que o Enter escolhe
-        highlight(visible.stream().filter(unavailable.negate()).findFirst());
+        highlight(visible.stream().filter(this::isAvailable).findFirst());
 
         boolean nothingFound = visible.isEmpty() && !cells.isEmpty();
         emptyMessage.setVisible(nothingFound);
@@ -153,6 +153,10 @@ public class ChampionPickerPane extends VBox {
         }
         highlighted = champion.orElse(null);
         champion.ifPresent(c -> cells.get(c).node.pseudoClassStateChanged(HIGHLIGHTED, true));
+    }
+
+    private boolean isAvailable(Champion champion) {
+        return unavailableReason.apply(champion).isEmpty();
     }
 
     private void pickHighlighted() {
@@ -177,16 +181,16 @@ public class ChampionPickerPane extends VBox {
             node.setAlignment(Pos.TOP_CENTER);
             node.getStyleClass().add("picker-cell");
             node.setOnMouseClicked(event -> {
-                if (!unavailable.test(champion)) {
+                if (isAvailable(champion)) {
                     onPick.accept(champion);
                 }
             });
         }
 
         void refreshAvailability() {
-            boolean blocked = unavailable.test(champion);
-            node.setDisable(blocked); // :disabled no CSS esmaece a célula
-            name.setText(blocked ? unavailableLabel : champion.name());
+            Optional<String> reason = unavailableReason.apply(champion);
+            node.setDisable(reason.isPresent()); // :disabled no CSS esmaece a célula
+            name.setText(reason.orElse(champion.name()));
         }
     }
 }

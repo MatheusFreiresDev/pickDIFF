@@ -16,6 +16,7 @@ import io.github.matheusfreiresdev.pickdiff.pool.Mastery;
 import io.github.matheusfreiresdev.pickdiff.pool.Pool;
 import io.github.matheusfreiresdev.pickdiff.ui.DotMeter;
 import io.github.matheusfreiresdev.pickdiff.ui.PanelLayer;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -25,6 +26,8 @@ import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
@@ -46,6 +49,7 @@ public class DraftView extends VBox {
 
     private static final int ALLY_SLOTS = 4; // você é o quinto
     private static final int ENEMY_SLOTS = 5;
+    private static final int MAX_BANS = 10; // 5 por time; não separamos por time (validacao.md, L5)
     private static final double SLOT_ICON = 28;
     private static final double SUGGESTION_ICON = 36;
 
@@ -59,6 +63,7 @@ public class DraftView extends VBox {
     /** Estado do draft: ids dos campeões, null = slot vazio. */
     private final String[] allies = new String[ALLY_SLOTS];
     private final String[] enemies = new String[ENEMY_SLOTS];
+    private final List<String> bans = new ArrayList<>();
     private final ToggleGroup myLane = new ToggleGroup();
 
     private final ChampionPickerPane picker = new ChampionPickerPane();
@@ -67,6 +72,8 @@ public class DraftView extends VBox {
     private final VBox enemyColumn = new VBox(4);
     private final Label allyProfile = new Label();
     private final Label enemyProfile = new Label();
+    private final Label bansTitle = section("Bans");
+    private final FlowPane bansBox = new FlowPane(4, 4);
 
     public DraftView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader, Pool pool,
                      AttributesCatalog attributes, PanelLayer panels) {
@@ -118,7 +125,7 @@ public class DraftView extends VBox {
         VBox content = new VBox(12,
                 section("Sua rota (opcional)"), laneChips,
                 section("Sugestões da sua pool"), suggestionsBox,
-                teams, footer);
+                teams, bansTitle, bansBox, footer);
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("champion-grid");
@@ -155,6 +162,7 @@ public class DraftView extends VBox {
 
         allyProfile.setText(profileText(TeamProfile.of(picked(allies), attributes)));
         enemyProfile.setText(profileText(TeamProfile.of(picked(enemies), attributes)));
+        showBans(catalog);
         showSuggestions(catalog);
     }
 
@@ -164,7 +172,7 @@ public class DraftView extends VBox {
             return;
         }
         Optional<Lane> lane = Optional.ofNullable(myLane.getSelectedToggle()).map(t -> (Lane) t.getUserData());
-        List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), pool, lane);
+        List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), bans, pool, lane);
         if (suggestions.isEmpty()) {
             suggestionsBox.getChildren().setAll(muted("Nenhum campeão da sua pool disponível para esta rota."));
             return;
@@ -233,10 +241,40 @@ public class DraftView extends VBox {
         return row;
     }
 
+    /** Bans: ícones pequenos (clique remove) e um botão para banir mais, até 10. */
+    private void showBans(ChampionCatalog catalog) {
+        bansTitle.setText("BANS · " + bans.size() + "/" + MAX_BANS);
+        bansBox.getChildren().clear();
+        for (String id : bans) {
+            Optional<Champion> champion = catalog == null ? Optional.empty() : catalog.find(id);
+            Node icon = champion.<Node>map(c -> new ChampionIcon(c, catalog.version(), iconLoader, SLOT_ICON))
+                    .orElseGet(() -> new ChampionIcon(id, SLOT_ICON));
+            Button ban = new Button(champion.map(Champion::name).orElse(id), icon);
+            ban.setContentDisplay(ContentDisplay.GRAPHIC_ONLY); // o nome fica para leitores de tela
+            ban.getStyleClass().add("ban-chip");
+            ban.setTooltip(new Tooltip("Remover ban"));
+            ban.setOnAction(event -> {
+                bans.remove(id);
+                refresh();
+            });
+            bansBox.getChildren().add(ban);
+        }
+        if (bans.size() < MAX_BANS) {
+            Button add = new Button("+ Ban");
+            add.setDisable(catalog == null);
+            add.setOnAction(event -> openPicker(id -> {
+                bans.add(id);
+                refresh();
+            }));
+            bansBox.getChildren().add(add);
+        }
+    }
+
     private void openPicker(Consumer<String> setter) {
-        List<String> taken = picked(allies);
-        taken.addAll(picked(enemies));
-        picker.prepare(champion -> taken.contains(champion.id()), "No draft", champion -> {
+        List<String> inDraft = picked(allies);
+        inDraft.addAll(picked(enemies));
+        picker.prepare(champion -> bans.contains(champion.id()) ? Optional.of("Banido")
+                : inDraft.contains(champion.id()) ? Optional.of("No draft") : Optional.empty(), champion -> {
             setter.accept(champion.id());
             panels.close();
         });
@@ -253,6 +291,7 @@ public class DraftView extends VBox {
     private void clearDraft() {
         Arrays.fill(allies, null);
         Arrays.fill(enemies, null);
+        bans.clear();
         myLane.selectToggle(null);
         refresh();
     }
