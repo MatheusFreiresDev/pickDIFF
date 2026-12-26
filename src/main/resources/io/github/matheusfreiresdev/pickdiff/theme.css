@@ -499,25 +499,27 @@
     -fx-background-color: -pd-border, -pd-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 8, 7;
-    -fx-padding: 10;
+    -fx-padding: 8;
 }
 
-.reason-positive { -fx-text-fill: -pd-positive; -fx-font-size: 12px; }
-.reason-negative { -fx-text-fill: -pd-negative; -fx-font-size: 12px; }
-.reason-warning  { -fx-text-fill: -pd-warning;  -fx-font-size: 12px; }
+/* Justificativas: 11px para três cards caberem lado a lado na janela compacta */
+.reason-line { -fx-font-size: 11px; }
+.reason-positive { -fx-text-fill: -pd-positive; }
+.reason-negative { -fx-text-fill: -pd-negative; }
+.reason-warning  { -fx-text-fill: -pd-warning; }
 
 .draft-slot {
     -fx-font-size: 12px;
-    -fx-padding: 3 6;
-    -fx-graphic-text-gap: 8;
-    -fx-min-height: 36px;
+    -fx-padding: 2 6;
+    -fx-graphic-text-gap: 6;
+    -fx-min-height: 30px;
 }
 
 /* Rota deduzida de um inimigo (H4b) */
 .lane-menu {
     -fx-font-size: 11px;
     -fx-padding: 0 2;
-    -fx-min-height: 36px;
+    -fx-min-height: 30px;
     -fx-background-color: transparent;
     -fx-border-color: -pd-border-strong;
     -fx-border-radius: 6;

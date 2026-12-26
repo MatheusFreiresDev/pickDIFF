@@ -72,9 +72,9 @@ class PickSuggesterTest {
                 .suggest(List.of("Shen", "Veigar", "Sivir", "Nami"), List.of(), pool, Optional.of(Lane.JUNGLE))
                 .getFirst();
 
-        assertTrue(hasReason(vi, Kind.POSITIVE, "mais equilibrado (AD 50 · AP 50)"));
-        assertTrue(hasReason(vi, Kind.POSITIVE, "melhor iniciação do time (3/3)"));
-        assertTrue(hasReason(vi, Kind.POSITIVE, "Traz bastante controle"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "Equilibra o dano (AD 50 · AP 50)"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "Melhor iniciação do time (3/3)"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "Bastante controle"));
     }
 
     @Test

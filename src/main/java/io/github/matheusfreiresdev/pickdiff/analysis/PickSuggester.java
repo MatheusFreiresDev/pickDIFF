@@ -103,9 +103,8 @@ public class PickSuggester {
         List<Reason> reasons = new ArrayList<>();
         int score = entry.mastery().level() * POINTS_PER_MASTERY_LEVEL;
 
-        if (entry.mastery() == Mastery.MAIN) {
-            reasons.add(new Reason(Kind.POSITIVE, "Main na sua pool"));
-        } else if (entry.mastery() == Mastery.LEARNING) {
+        // O domínio já aparece no card (pontos + nome do nível); só o lado ruim vira texto
+        if (entry.mastery() == Mastery.LEARNING) {
             reasons.add(new Reason(Kind.NEGATIVE, "Você ainda está aprendendo"));
         }
         if (myLane.isPresent() && entry.mainLane() != myLane.get()) {
@@ -141,7 +140,7 @@ public class PickSuggester {
 
         // Iniciação forte do outro lado: quem tem controle consegue responder
         if (enemy.maxEngage() >= 3 && champion.cc() >= 2) {
-            reasons.add(new Reason(Kind.POSITIVE, "Tem controle para responder à iniciação forte dos inimigos"));
+            reasons.add(new Reason(Kind.POSITIVE, "Controle para responder à iniciação inimiga"));
             points += ENEMY_MATCHUP;
         }
 
@@ -149,7 +148,7 @@ public class PickSuggester {
         int enemyLate = enemy.scaling().get(Scaling.LATE);
         int enemyEarly = enemy.scaling().get(Scaling.EARLY);
         if (enemyLate >= ENEMY_TREND && champion.scaling() == Scaling.EARLY) {
-            reasons.add(new Reason(Kind.POSITIVE, "Pressiona cedo um time inimigo que escala para o fim"));
+            reasons.add(new Reason(Kind.POSITIVE, "Pressiona cedo quem escala para o fim"));
             points += ENEMY_MATCHUP;
         } else if (enemyEarly >= ENEMY_TREND && champion.scaling() == Scaling.LATE
                 && team.scaling().get(Scaling.EARLY) == 0) {
@@ -159,13 +158,13 @@ public class PickSuggester {
 
         // Muito controle do outro lado: aviso, sem nota (não temos dado de mobilidade/limpeza)
         if (enemy.totalCc() >= HIGH_ENEMY_CC && champion.engage() >= 3) {
-            reasons.add(new Reason(Kind.WARNING, "Inimigos têm muito controle: entrar primeiro é arriscado"));
+            reasons.add(new Reason(Kind.WARNING, "Muito controle inimigo: iniciar é arriscado"));
         }
 
         // Dano inimigo concentrado num tipo: informativo, ajuda a planejar a build
         if (enemy.withData() >= MIN_ALLIES_FOR_DAMAGE_RULE && Math.abs(enemy.physicalShare() - 0.5) >= SKEWED_SHARE - 0.5) {
             String side = enemy.physicalShare() >= 0.5 ? "físico (AD)" : "mágico (AP)";
-            reasons.add(new Reason(Kind.WARNING, "Dano inimigo é quase todo " + side + ": vale defesa contra ele"));
+            reasons.add(new Reason(Kind.WARNING, "Dano inimigo quase todo " + side));
         }
         return points;
     }
@@ -192,7 +191,7 @@ public class PickSuggester {
                 reasons.add(new Reason(Kind.POSITIVE, "Equilibra o dano: seu time está muito " + side + split));
                 return BALANCES_DAMAGE;
             }
-            reasons.add(new Reason(Kind.POSITIVE, "Deixa o dano mais equilibrado" + split));
+            reasons.add(new Reason(Kind.POSITIVE, "Equilibra o dano" + split));
             return IMPROVES_DAMAGE;
         }
         if (skewedAfter && distanceAfter >= distanceBefore) {
@@ -212,7 +211,7 @@ public class PickSuggester {
             reasons.add(new Reason(Kind.POSITIVE, "Adiciona iniciação, que falta ao time"));
             return ADDS_ENGAGE;
         }
-        reasons.add(new Reason(Kind.POSITIVE, "Vira a melhor iniciação do time ("
+        reasons.add(new Reason(Kind.POSITIVE, "Melhor iniciação do time ("
                 + champion.engage() + "/" + ChampionAttributes.MAX_LEVEL + ")"));
         return IMPROVES_ENGAGE;
     }
@@ -226,7 +225,7 @@ public class PickSuggester {
             return ADDS_CC;
         }
         // Informativo: o time já tem controle, então não pesa na nota
-        reasons.add(new Reason(Kind.POSITIVE, "Traz bastante controle de grupo"));
+        reasons.add(new Reason(Kind.POSITIVE, "Bastante controle de grupo"));
         return 0;
     }
 

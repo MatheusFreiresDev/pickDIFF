@@ -60,8 +60,10 @@ public class DraftView extends VBox {
     private static final int ALLY_SLOTS = 4; // você é o quinto
     private static final int ENEMY_SLOTS = 5;
     private static final int MAX_BANS = 10; // 5 por time; não separamos por time (validacao.md, L5)
-    private static final double SLOT_ICON = 28;
-    private static final double SUGGESTION_ICON = 36;
+    private static final double SLOT_ICON = 24;
+    private static final double SUGGESTION_ICON = 32;
+    /** Justificativas visíveis por card; as outras ficam na dica, para os 3 cards caberem na janela. */
+    private static final int REASONS_SHOWN = 3;
 
     private final ChampionCatalogService catalogService;
     private final ChampionIconLoader iconLoader;
@@ -80,7 +82,7 @@ public class DraftView extends VBox {
     private final ToggleGroup myLane = new ToggleGroup();
 
     private final ChampionPickerPane picker = new ChampionPickerPane();
-    private final VBox suggestionsBox = new VBox(8);
+    private final HBox suggestionsBox = new HBox(8); // cards lado a lado, como no mockup
     private final VBox allyColumn = new VBox(4);
     private final VBox enemyColumn = new VBox(4);
     private final Label allyProfile = new Label();
@@ -145,7 +147,7 @@ public class DraftView extends VBox {
         VBox content = new VBox(12,
                 section("Sua rota (opcional)"), laneChips,
                 section("Sugestões da sua pool"), suggestionsBox,
-                teams, bansTitle, bansBox, shortcuts, footer);
+                bansBox, teams, shortcuts, footer);
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("champion-grid");
@@ -231,6 +233,7 @@ public class DraftView extends VBox {
                 }
                 if (opponent.filter(id::equals).isPresent()) {
                     Label vs = new Label("VS");
+                    vs.setMinWidth(Region.USE_PREF_SIZE);
                     vs.getStyleClass().add("vs-tag");
                     box.getChildren().addFirst(vs);
                     box.getStyleClass().add("draft-slot-opponent");
@@ -257,6 +260,9 @@ public class DraftView extends VBox {
             return;
         }
         suggestionsBox.getChildren().setAll(suggestions.stream().map(s -> suggestionCard(s, catalog)).toList());
+        for (Node card : suggestionsBox.getChildren()) {
+            HBox.setHgrow(card, Priority.ALWAYS); // os cards dividem a largura por igual
+        }
     }
 
     private Node suggestionCard(Suggestion suggestion, ChampionCatalog catalog) {
@@ -266,14 +272,26 @@ public class DraftView extends VBox {
                 .orElseGet(() -> new ChampionIcon(id, SUGGESTION_ICON));
         Label name = new Label(champion.map(Champion::name).orElse(id));
         name.getStyleClass().add("pool-row-name");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox top = new HBox(10, icon, name, spacer,
-                new DotMeter(suggestion.entry().mastery().level(), Mastery.values().length));
+        name.setMinWidth(0); // nome longo vira "..." em vez de alargar o card
+        Mastery mastery = suggestion.entry().mastery();
+        Label masteryName = new Label(mastery.displayName());
+        masteryName.getStyleClass().add("legend-label");
+        HBox masteryRow = new HBox(4, new DotMeter(mastery.level(), Mastery.values().length), masteryName);
+        masteryRow.setAlignment(Pos.CENTER_LEFT);
+        HBox top = new HBox(8, icon, name);
         top.setAlignment(Pos.CENTER_LEFT);
 
-        VBox card = new VBox(6, top);
-        for (Suggestion.Reason reason : suggestion.reasons()) {
+        // O domínio vai numa linha própria, com a largura inteira do card
+        VBox card = new VBox(6, top, masteryRow);
+        // Primeiro o que pesa contra, depois a favor, por fim os avisos
+        List<Suggestion.Reason> ordered = suggestion.reasons().stream()
+                .sorted(java.util.Comparator.comparingInt(r -> switch (r.kind()) {
+                    case NEGATIVE -> 0;
+                    case POSITIVE -> 1;
+                    case WARNING -> 2;
+                }))
+                .toList();
+        for (Suggestion.Reason reason : ordered.subList(0, Math.min(REASONS_SHOWN, ordered.size()))) {
             // Símbolo + cor: o significado não depende só da cor (identidade.md)
             String symbol = switch (reason.kind()) {
                 case POSITIVE -> "+ ";
@@ -282,10 +300,27 @@ public class DraftView extends VBox {
             };
             Label line = new Label(symbol + reason.text());
             line.setWrapText(true);
-            line.getStyleClass().add("reason-" + reason.kind().name().toLowerCase());
+            line.getStyleClass().addAll("reason-line", "reason-" + reason.kind().name().toLowerCase());
             card.getChildren().add(line);
         }
+        if (ordered.size() > REASONS_SHOWN) {
+            Label more = new Label("+" + (ordered.size() - REASONS_SHOWN) + " na dica");
+            more.getStyleClass().add("legend-label");
+            card.getChildren().add(more);
+        }
+        // A dica mostra todas as justificativas, inclusive as escondidas
+        Tooltip all = new Tooltip(ordered.stream()
+                .map(r -> (r.kind() == Suggestion.Kind.POSITIVE ? "+ " : r.kind() == Suggestion.Kind.NEGATIVE ? "− " : "! ") + r.text())
+                .collect(java.util.stream.Collectors.joining("\n")));
+        all.setWrapText(true);
+        all.setMaxWidth(320);
+        Tooltip.install(card, all);
         card.getStyleClass().add("suggestion-card");
+        // Largura base igual para os 3 (o HBox reparte a sobra por igual). Não usar 0: o JavaFX
+        // calcula a altura do card com essa largura, e o texto quebraria a cada letra.
+        card.setPrefWidth(120);
+        card.setMinWidth(0);
+        card.setMaxWidth(Double.MAX_VALUE);
         return card;
     }
 
@@ -311,7 +346,9 @@ public class DraftView extends VBox {
             pick.setText(pick.getText() + " !"); // aviso: fora da base curada
         }
 
+        pick.setMinWidth(0); // o nome encolhe ("Noctu…") antes de empurrar o ✕ para fora
         Button clear = new Button("✕");
+        clear.setMinWidth(Region.USE_PREF_SIZE);
         clear.getStyleClass().add("panel-close");
         clear.setAccessibleText("Limpar slot");
         clear.setOnAction(event -> setter.accept(null));
@@ -327,6 +364,7 @@ public class DraftView extends VBox {
     private Node laneMenu(String championId, Assignment assignment) {
         String suffix = assignment.fixed() ? " ✓" : assignment.uncertain() ? "?" : "";
         MenuButton menu = new MenuButton(assignment.lane().displayName() + suffix);
+        menu.setMinWidth(Region.USE_PREF_SIZE);
         menu.getStyleClass().add("lane-menu");
         if (assignment.fixed()) {
             menu.getStyleClass().add("lane-fixed");
@@ -364,7 +402,7 @@ public class DraftView extends VBox {
     /** Bans: ícones pequenos (clique remove) e um botão para banir mais, até 10. */
     private void showBans(ChampionCatalog catalog) {
         bansTitle.setText("BANS · " + bans.size() + "/" + MAX_BANS);
-        bansBox.getChildren().clear();
+        bansBox.getChildren().setAll(bansTitle); // título e ícones numa linha só
         for (String id : bans) {
             Optional<Champion> champion = catalog == null ? Optional.empty() : catalog.find(id);
             Node icon = champion.<Node>map(c -> new ChampionIcon(c, catalog.version(), iconLoader, SLOT_ICON))
