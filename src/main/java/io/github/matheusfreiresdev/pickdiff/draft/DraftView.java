@@ -2,6 +2,8 @@ package io.github.matheusfreiresdev.pickdiff.draft;
 
 import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
+import io.github.matheusfreiresdev.pickdiff.client.ChampSelectSnapshot;
+import io.github.matheusfreiresdev.pickdiff.client.ChampSelectWatcher;
 import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer.Assignment;
 import io.github.matheusfreiresdev.pickdiff.analysis.PickSuggester;
 import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion;
@@ -27,6 +29,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.prefs.Preferences;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -74,6 +77,13 @@ public class DraftView extends VBox {
     private final LaneDeducer laneDeducer;
     private final PanelLayer panels;
     private final MatchHistoryService matchHistory;
+    /** Leitura da seleção de campeões no cliente; vazio quando a opção não está habilitada. */
+    private final Optional<ChampSelectWatcher> liveDraft;
+    private final Label liveStatus = new Label();
+    /** Sessão aplicada por último: numa seleção nova, as correções de rota antigas saem. */
+    private String appliedSession = "";
+    private static final String LIVE_DRAFT_KEY = "liveDraft";
+    private final Preferences preferences = Preferences.userNodeForPackage(DraftView.class);
 
     /** Estado do draft: ids dos campeões, null = slot vazio. */
     private final String[] allies = new String[ALLY_SLOTS];
@@ -93,7 +103,8 @@ public class DraftView extends VBox {
     private final FlowPane bansBox = new FlowPane(4, 4);
 
     public DraftView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader, Pool pool,
-                     AttributesCatalog attributes, PanelLayer panels, MatchHistoryService matchHistory) {
+                     AttributesCatalog attributes, PanelLayer panels, MatchHistoryService matchHistory,
+                     Optional<ChampSelectWatcher> liveDraft) {
         super(12);
         this.catalogService = catalogService;
         this.iconLoader = iconLoader;
@@ -103,6 +114,7 @@ public class DraftView extends VBox {
         this.laneDeducer = new LaneDeducer(attributes);
         this.panels = panels;
         this.matchHistory = matchHistory;
+        this.liveDraft = liveDraft;
 
         Label title = new Label("Draft");
         title.getStyleClass().add("screen-title");
@@ -111,8 +123,13 @@ public class DraftView extends VBox {
         clear.setOnAction(event -> clearDraft());
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(title, spacer, clear);
+        HBox header = new HBox(8, title, spacer);
+        liveDraft.ifPresent(watcher -> header.getChildren().add(liveToggle(watcher)));
+        header.getChildren().add(clear);
         header.setAlignment(Pos.CENTER_LEFT);
+        liveStatus.getStyleClass().add("legend-label");
+        liveStatus.setManaged(false);
+        liveStatus.setVisible(false);
 
         // Sua rota: opcional. Sem rota, as sugestões olham a pool inteira.
         FlowPane laneChips = new FlowPane(4, 4);
@@ -155,7 +172,7 @@ public class DraftView extends VBox {
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("champion-grid");
         VBox.setVgrow(scroll, Priority.ALWAYS);
-        getChildren().addAll(header, scroll);
+        getChildren().addAll(header, liveStatus, scroll);
 
         catalogService.catalogProperty().addListener((observable, before, now) -> {
             picker.setCatalog(now, iconLoader);
@@ -443,6 +460,81 @@ public class DraftView extends VBox {
         VBox.setVgrow(picker, Priority.ALWAYS);
         panels.open(new VBox(12, PanelLayer.header("Escolher campeão", panels::close), picker));
         Platform.runLater(picker::focusSearch);
+    }
+
+    /**
+     * "Ao vivo": lê a seleção de campeões do cliente e preenche o draft sozinho.
+     * A escolha fica salva entre aberturas do app.
+     */
+    private ToggleButton liveToggle(ChampSelectWatcher watcher) {
+        ToggleButton toggle = new ToggleButton("Ao vivo");
+        toggle.getStyleClass().add("chip");
+        toggle.setTooltip(new Tooltip("Ler picks e bans do cliente do League (só leitura)"));
+        watcher.statusProperty().addListener((observable, before, now) -> showLiveStatus(now));
+        watcher.snapshotProperty().addListener((observable, before, now) -> applySnapshot(now));
+        toggle.selectedProperty().addListener((observable, wasOn, isOn) -> {
+            preferences.putBoolean(LIVE_DRAFT_KEY, isOn);
+            if (isOn) {
+                watcher.start();
+            } else {
+                watcher.stop();
+            }
+        });
+        toggle.setSelected(preferences.getBoolean(LIVE_DRAFT_KEY, false));
+        return toggle;
+    }
+
+    private void showLiveStatus(ChampSelectWatcher.Status status) {
+        String text = switch (status) {
+            case OFF -> "";
+            case CLIENT_CLOSED -> "Ao vivo: cliente do League não encontrado";
+            case WAITING -> "Ao vivo: esperando a seleção de campeões…";
+            case IN_CHAMP_SELECT -> "● Ao vivo: lendo a seleção de campeões";
+        };
+        liveStatus.setText(text);
+        liveStatus.setVisible(!text.isEmpty());
+        liveStatus.setManaged(!text.isEmpty());
+    }
+
+    /**
+     * Copia a seleção do cliente para o draft. Os campeões chegam pelo número
+     * e viram ids pelo catálogo. Correções de rota feitas à mão continuam
+     * valendo enquanto o campeão estiver no draft.
+     */
+    private void applySnapshot(ChampSelectSnapshot snapshot) {
+        ChampionCatalog catalog = catalogService.catalogProperty().get();
+        if (snapshot == null || catalog == null) {
+            return;
+        }
+        if (!snapshot.sessionId().equals(appliedSession)) {
+            appliedSession = snapshot.sessionId();
+            enemyLaneFixes.clear();
+        }
+        fillTeam(allies, ids(snapshot.allies(), catalog));
+        fillTeam(enemies, ids(snapshot.enemies(), catalog));
+        bans.clear();
+        ids(snapshot.bans(), catalog).stream().limit(MAX_BANS).forEach(bans::add);
+        enemyLaneFixes.keySet().retainAll(picked(enemies));
+        // Fila sem rota definida (normal às cegas, personalizada): mantém a rota escolhida à mão
+        snapshot.myLane().ifPresent(lane -> myLane.getToggles().stream()
+                .filter(toggle -> toggle.getUserData() == lane)
+                .findFirst()
+                .ifPresent(myLane::selectToggle));
+        refresh();
+    }
+
+    private static List<String> ids(List<Integer> keys, ChampionCatalog catalog) {
+        return keys.stream()
+                .map(key -> catalog.findByKey(key).map(Champion::id))
+                .flatMap(Optional::stream) // campeão que o catálogo ainda não conhece fica de fora
+                .toList();
+    }
+
+    private static void fillTeam(String[] team, List<String> champions) {
+        Arrays.fill(team, null);
+        for (int i = 0; i < Math.min(team.length, champions.size()); i++) {
+            team[i] = champions.get(i);
+        }
     }
 
     private void setSlot(String[] team, int index, String championId) {

@@ -81,6 +81,8 @@
                     <options>
                         <!-- O JavaFX carrega bibliotecas nativas; o Java 25 exige autorização explícita -->
                         <option>--enable-native-access=javafx.graphics</option>
+                        <!-- Liga o "Ao vivo" do Draft (LCU) só para quem roda pelo código -->
+                        <option>-Dpickdiff.liveDraft=true</option>
                     </options>
                     <!-- javafx:jlink: gera um pacote com um Java próprio, que roda sem instalar nada -->
                     <launcher>PickDiff</launcher>

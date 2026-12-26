@@ -8,6 +8,7 @@ import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.DataDragonClient;
+import io.github.matheusfreiresdev.pickdiff.client.ChampSelectWatcher;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryStore;
 import io.github.matheusfreiresdev.pickdiff.history.RiotApiClient;
@@ -15,6 +16,7 @@ import io.github.matheusfreiresdev.pickdiff.history.RiotSource;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolStore;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import javafx.application.Application;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
@@ -55,8 +57,15 @@ public class PickDiffApp extends Application {
                 RiotApiClient.fromEnvironment().<RiotSource>map(client -> client),
                 new MatchHistoryStore(dataDirectory().resolve("matches.json")));
 
+        // Leitura da seleção de campeões (LCU): só com -Dpickdiff.liveDraft=true, ligado no
+        // mvnw javafx:run. O pacote para amigos não liga, enquanto a Riot não responder
+        // sobre a LCU (docs/pesquisa-riot.md, 3.1)
+        Optional<ChampSelectWatcher> liveDraft = Boolean.getBoolean("pickdiff.liveDraft")
+                ? Optional.of(new ChampSelectWatcher())
+                : Optional.empty();
+
         MainWindow root = new MainWindow(stage, windowState, catalogService,
-                new ChampionIconLoader(dataDragon, cache), poolStore, savedPool, matchHistory);
+                new ChampionIconLoader(dataDragon, cache), poolStore, savedPool, matchHistory, liveDraft);
         catalogService.load();
 
         Scene scene = new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT);
