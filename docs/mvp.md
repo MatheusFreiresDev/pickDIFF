@@ -113,7 +113,8 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 
 - [ ] Sugere só campeões da **minha pool**, na **minha rota** (principal ou secundária), que **não** estejam banidos nem escolhidos.
 - [ ] Mostra **várias opções** (até 3), nunca uma única ordem do tipo "pegue X".
-- [ ] Cada opção tem justificativas ligadas às regras, por exemplo: "+ adiciona dano mágico (o time só tem AD)" e "+ você é Main".
+- [ ] Cada opção tem justificativas ligadas às regras, por exemplo: "+ Equilibra o dano (AD 50 · AP 50)" e "+ Melhor iniciação do time (3/3)". O domínio aparece no card (pontos + nome do nível).
+- [ ] O **time inimigo** também pesa, com peso menor: controle contra iniciação forte, pressão cedo contra time que escala e avisos sobre o dano e o controle inimigos. *(Mudança aprovada pelo usuário em 12/2026; a versão original deixava o inimigo fora das sugestões.)*
 - [ ] Se nenhum campeão da pool servir, mostra isso claramente.
 - [ ] As regras de pontuação têm testes unitários.
 - [ ] As sugestões ficam visíveis **sem rolar a tela** na janela de 480×720.
@@ -157,3 +158,13 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 | Força bruta (120 combinações) na dedução | Algoritmo de atribuição (ex.: húngaro) | Com 120 casos, a força bruta é instantânea, mais simples de entender e de testar |
 | Rotas curadas manualmente | Frequências reais da Riot API | No MVP não há backend. A troca fica para o pós-MVP. |
 | Nomes de rota iguais aos do cliente | Top/Jungle/Mid/ADC | O jogador reconhece os mesmos termos da tela do jogo |
+
+## 7. Mudanças durante o desenvolvimento
+
+| Mudança | Antes | Motivo |
+|---|---|---|
+| O time inimigo influencia as sugestões (H6) | Só o próprio time e o domínio | Pedido do usuário: as sugestões explicavam pouco o contexto do draft |
+| Base de atributos com os 173 campeões, como rascunho | Cobertura parcial no lançamento | Pedido do usuário; os valores ainda precisam de revisão por patch |
+| Atalhos abrem o seletor de campeões | Um campo de texto em cada time (mockup) | Reaproveita a busca já testada; o fluxo pelo teclado é o mesmo |
+| Até 3 justificativas visíveis por sugestão, todas na dica | Todas visíveis | Os 3 cards precisam caber lado a lado na janela de 480×720 |
+| Sugestões consideram o time inimigo, mas sem sustentação, mobilidade ou alcance | — | A base não tem esses atributos; o motor só usa dados que existem |
