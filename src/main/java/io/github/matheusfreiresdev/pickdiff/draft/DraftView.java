@@ -29,6 +29,10 @@ import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Tooltip;
@@ -98,6 +102,7 @@ public class DraftView extends VBox {
         Label title = new Label("Draft");
         title.getStyleClass().add("screen-title");
         Button clear = new Button("Limpar");
+        clear.setTooltip(new Tooltip("Limpar o draft (Ctrl+L)"));
         clear.setOnAction(event -> clearDraft());
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -127,6 +132,11 @@ public class DraftView extends VBox {
         enemyColumn.setPrefWidth(0);
         HBox teams = new HBox(10, allyColumn, enemyColumn);
 
+        Label shortcuts = new Label("Ctrl+1 aliado · Ctrl+2 inimigo · Ctrl+B ban · Ctrl+L limpa\n"
+                + "Digite o começo do nome e aperte Enter; Esc fecha");
+        shortcuts.getStyleClass().add("legend-label");
+        shortcuts.setWrapText(true);
+
         Label footer = new Label("Atributos curados: " + attributes.size() + " campeões · "
                 + attributes.reviewedPatch());
         footer.getStyleClass().add("legend-label");
@@ -135,7 +145,7 @@ public class DraftView extends VBox {
         VBox content = new VBox(12,
                 section("Sua rota (opcional)"), laneChips,
                 section("Sugestões da sua pool"), suggestionsBox,
-                teams, bansTitle, bansBox, footer);
+                teams, bansTitle, bansBox, shortcuts, footer);
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("champion-grid");
@@ -149,10 +159,54 @@ public class DraftView extends VBox {
         // A pool pode ter mudado na outra tela: recalcula sempre que o Draft volta a aparecer
         sceneProperty().addListener((observable, before, now) -> {
             if (now != null) {
+                registerShortcuts(now);
                 refresh();
             }
         });
         refresh();
+    }
+
+    /**
+     * Atalhos do draft (design/fluxos.md). Ficam na Scene, então funcionam com o foco
+     * em qualquer lugar da janela; cada um confere se o Draft é a tela visível.
+     * O {@code put} substitui o atalho anterior: registrar de novo não duplica.
+     */
+    private void registerShortcuts(Scene scene) {
+        scene.getAccelerators().put(shortcut(KeyCode.DIGIT1), () -> whenActive(() -> pickInto(allies)));
+        scene.getAccelerators().put(shortcut(KeyCode.DIGIT2), () -> whenActive(() -> pickInto(enemies)));
+        scene.getAccelerators().put(shortcut(KeyCode.B), () -> whenActive(this::pickBan));
+        scene.getAccelerators().put(shortcut(KeyCode.L), () -> whenActive(this::clearDraft));
+    }
+
+    private static KeyCombination shortcut(KeyCode key) {
+        return new KeyCodeCombination(key, KeyCombination.SHORTCUT_DOWN); // Ctrl no Windows
+    }
+
+    /** Só age se o Draft está na tela e nenhum painel (seletor) está aberto. */
+    private void whenActive(Runnable action) {
+        if (getScene() != null && !panels.isOpen() && catalogService.catalogProperty().get() != null) {
+            action.run();
+        }
+    }
+
+    /** Abre o seletor para o próximo slot vazio do time; o campeão escolhido vai para ele. */
+    private void pickInto(String[] team) {
+        for (int i = 0; i < team.length; i++) {
+            if (team[i] == null) {
+                int index = i;
+                openPicker(id -> setSlot(team, index, id));
+                return;
+            }
+        }
+    }
+
+    private void pickBan() {
+        if (bans.size() < MAX_BANS) {
+            openPicker(id -> {
+                bans.add(id);
+                refresh();
+            });
+        }
     }
 
     private void refresh() {
@@ -328,10 +382,7 @@ public class DraftView extends VBox {
         if (bans.size() < MAX_BANS) {
             Button add = new Button("+ Ban");
             add.setDisable(catalog == null);
-            add.setOnAction(event -> openPicker(id -> {
-                bans.add(id);
-                refresh();
-            }));
+            add.setOnAction(event -> pickBan());
             bansBox.getChildren().add(add);
         }
     }
