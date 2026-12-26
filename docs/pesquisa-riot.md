@@ -76,6 +76,44 @@ A documentação **não tem uma regra específica sobre seleção de campeões**
 
 ➡️ Isso confirma a decisão de deixar a LCU depois do motor, como preenchimento automático opcional do draft.
 
+### 3.1 Revisão de dezembro de 2026: draft ao vivo pela LCU
+
+Pedido do usuário: o PickDiff atualizar sozinho durante a seleção de campeões.
+Fontes lidas em 2026-12-26 (as páginas de política em support-developer.riotgames.com
+recusaram leitura automática e precisam ser lidas no navegador):
+
+| Fonte | O que diz | Data |
+|---|---|---|
+| [docs/lol, seção League Client API](https://developer.riotgames.com/docs/lol) | Não é suportada para terceiros; pede criar uma aplicação ou deixar nota na existente, dizendo **quais endpoints e como**; ajuda no Discord de desenvolvedores | sem data (rodapé © 2021) |
+| [Changes to the LCU API Policy](https://www.riotgames.com/en/DevRel/changes-to-the-lcu-api-policy) | **Avisar a Riot antes de lançar ou atualizar** um app de LCU; **só endpoints de uma lista aprovada**; LCU proibida para jogadores da Coreia "por enquanto" | 24/01/2019 |
+| [DevRel update, dezembro de 2026](https://developer.riotgames.com/devrel-update-december-2026.html) | As páginas de política estão sendo **revisadas** com o jurídico e os times dos jogos; mudanças nos endpoints das chaves de desenvolvimento e pessoais | dez/2026 |
+| [docs/lol, Developer API Policy](https://developer.riotgames.com/docs/lol) | Ver a tabela abaixo | sem data |
+
+**Regras da política que tocam a seleção de campeões** (nenhuma cita a seleção de campeões pelo nome):
+
+| Regra (resumo) | Impacto no PickDiff com draft ao vivo |
+|---|---|
+| Não usar informação que não esteja no cliente do jogo | ✅ Ler picks e bans que o próprio cliente mostra ao jogador é informação presente no cliente |
+| Não identificar nem analisar jogadores escondidos pelo jogo | ⚠️ **Proibido** mostrar nomes ou histórico dos outros jogadores da seleção (em ranqueada eles são anônimos). O PickDiff não faz isso e não vai fazer |
+| Não remover decisões; pode destacar decisões e dar **várias opções** | ✅ Já é o formato das sugestões (até 3 opções com o porquê) |
+| "Apps that dictate player decisions" não são aprovados | ✅ Nunca escolher, banir ou travar campeão pelo jogador; só mostrar |
+| Não fornecer informação da partida que o jogador não saberia | ✅ A rota deduzida dos inimigos vem só dos campeões que o cliente já mostra |
+| Não criar alternativa ao ranqueamento (MMR, ELO) | ✅ Não se aplica |
+| Overlays com dados estáticos anteriores ao jogo são aprovados | ✅ O PickDiff é uma janela própria, nem overlay é |
+
+**Conclusões**
+
+1. Tecnicamente possível, mas **não suportado**: sem documentação dos endpoints, sem garantia de que continuem funcionando. Pela regra do projeto, nenhum endpoint da LCU será usado a partir de fonte não oficial sem antes ser declarado à Riot.
+2. A exigência mais recente que achei de **lista aprovada de endpoints e aviso antes do lançamento** é de 2019, e não achei página que a revogue. Até prova em contrário, vale.
+3. A Riot está revisando as políticas agora (dez/2026): qualquer conclusão pode mudar em breve.
+4. O conteúdo do PickDiff durante a seleção já respeita as regras acima. O ponto aberto é só o **uso da LCU** como fonte.
+5. Só leitura: o app nunca enviaria comandos ao cliente (escolher, banir, trocar).
+
+**Próximo passo (externo):** depois da aprovação do registro, perguntar à Riot pelo
+suporte de desenvolvedores ou pelo Discord: (a) se o PickDiff pode ler a seleção de
+campeões pela LCU, (b) quais endpoints são permitidos para isso, (c) se a lista
+aprovada de 2019 ainda vale. A Etapa 06 começa só com a resposta.
+
 ## 4. Live Client Data API
 
 - É local, `https://127.0.0.1:2999`, com certificado autoassinado (a Riot fornece o certificado raiz). ✅
@@ -128,3 +166,5 @@ Texto obrigatório (adaptado com o nome do produto):
 - [ ] Confirmar com a Riot (registro do produto) que o formato "várias opções com justificativa" no draft é aceito.
 - [ ] Checar colisão do nome "PickDiff" com outros produtos (feito na tarefa 1.1).
 - [ ] Antes da Etapa 06: decidir se vale usar a LCU, sabendo que ela não é suportada.
+- [ ] Ler no navegador as páginas General Policies e League of Legends do support-developer.riotgames.com (recusaram leitura automática).
+- [ ] Perguntar à Riot sobre a LCU na seleção de campeões (seção 3.1): permissão, endpoints aprovados e se a lista de 2019 ainda vale.
