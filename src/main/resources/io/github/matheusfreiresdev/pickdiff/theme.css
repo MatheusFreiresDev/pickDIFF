@@ -300,6 +300,12 @@
     -fx-font-size: 13px;
 }
 
+/* Desempenho real embaixo do nome: "12 partidas · 58% · KDA 3,1" */
+.row-stats {
+    -fx-font-size: 11px;
+    -fx-text-fill: -pd-text-muted;
+}
+
 .pool-empty-lane {
     -fx-font-size: 12px;
     -fx-text-fill: -pd-text-muted;

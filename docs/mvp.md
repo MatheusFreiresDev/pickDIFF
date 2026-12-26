@@ -168,3 +168,5 @@ Tudo funciona **offline depois do primeiro carregamento** e sem nenhuma chave de
 | Atalhos abrem o seletor de campeões | Um campo de texto em cada time (mockup) | Reaproveita a busca já testada; o fluxo pelo teclado é o mesmo |
 | Até 3 justificativas visíveis por sugestão, todas na dica | Todas visíveis | Os 3 cards precisam caber lado a lado na janela de 480×720 |
 | Sugestões consideram o time inimigo, mas sem sustentação, mobilidade ou alcance | — | A base não tem esses atributos; o motor só usa dados que existem |
+| Histórico de partidas pela Riot API direto no app (parte da Etapa 07) | Só com backend, depois do MVP | Pedido do usuário. Usa a chave pessoal na variável `PICKDIFF_RIOT_KEY`, nunca no código nem no pacote; só account-v1 e match-v5 |
+| Taxa de vitória e matchups do próprio jogador pesam nas sugestões | Matchups fora do MVP | Dados das partidas ranqueadas do jogador, com mínimo de partidas (3 por campeão, 2 por matchup). Matchup geral de todos os jogadores continua fora: exige backend e chave de produção |

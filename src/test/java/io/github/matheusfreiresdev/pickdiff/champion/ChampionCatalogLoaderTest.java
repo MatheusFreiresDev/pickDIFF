@@ -14,13 +14,13 @@ import org.junit.jupiter.api.io.TempDir;
 class ChampionCatalogLoaderTest {
 
     private static final String ONE_CHAMPION = """
-            {"data": {"Amumu": {"id": "Amumu", "name": "Amumu", "title": "a Múmia Triste",
+            {"data": {"Amumu": {"id": "Amumu", "key": "32", "name": "Amumu", "title": "a Múmia Triste",
               "image": {"full": "Amumu.png"}, "tags": ["Tank"]}}}
             """;
     private static final String TWO_CHAMPIONS = """
             {"data": {
-              "Amumu": {"id": "Amumu", "name": "Amumu", "title": "a Múmia Triste", "image": {"full": "Amumu.png"}, "tags": ["Tank"]},
-              "Bard": {"id": "Bard", "name": "Bardo", "title": "o Protetor Andarilho", "image": {"full": "Bard.png"}, "tags": ["Support"]}}}
+              "Amumu": {"id": "Amumu", "key": "32", "name": "Amumu", "title": "a Múmia Triste", "image": {"full": "Amumu.png"}, "tags": ["Tank"]},
+              "Bard": {"id": "Bard", "key": "432", "name": "Bardo", "title": "o Protetor Andarilho", "image": {"full": "Bard.png"}, "tags": ["Support"]}}}
             """;
 
     @TempDir

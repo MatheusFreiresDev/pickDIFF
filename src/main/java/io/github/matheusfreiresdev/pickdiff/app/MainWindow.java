@@ -4,6 +4,7 @@ import io.github.matheusfreiresdev.pickdiff.about.AboutView;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.attributes.AttributesCatalog;
+import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolStore;
 import io.github.matheusfreiresdev.pickdiff.ui.PanelLayer;
 import io.github.matheusfreiresdev.pickdiff.ui.Toggles;
@@ -46,10 +47,12 @@ public class MainWindow extends BorderPane {
     private final PanelLayer center = new PanelLayer();
 
     public MainWindow(Stage stage, WindowStateStore windowState, ChampionCatalogService catalogService,
-                      ChampionIconLoader iconLoader, PoolStore poolStore, PoolStore.LoadResult savedPool) {
+                      ChampionIconLoader iconLoader, PoolStore poolStore, PoolStore.LoadResult savedPool,
+                      MatchHistoryService matchHistory) {
         views.put(Screen.DRAFT, withMargin(new DraftView(catalogService, iconLoader, savedPool.pool(),
-                AttributesCatalog.loadEmbedded(), center)));
-        views.put(Screen.POOL, withMargin(new PoolView(catalogService, iconLoader, poolStore, savedPool, center)));
+                AttributesCatalog.loadEmbedded(), center, matchHistory)));
+        views.put(Screen.POOL, withMargin(new PoolView(catalogService, iconLoader, poolStore, savedPool, center,
+                matchHistory)));
         views.put(Screen.ABOUT, withMargin(new AboutView()));
         setCenter(center);
 

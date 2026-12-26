@@ -8,6 +8,10 @@ import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.DataDragonClient;
+import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
+import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryStore;
+import io.github.matheusfreiresdev.pickdiff.history.RiotApiClient;
+import io.github.matheusfreiresdev.pickdiff.history.RiotSource;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolStore;
 import java.nio.file.Path;
 import java.util.List;
@@ -46,8 +50,13 @@ public class PickDiffApp extends Application {
         PoolStore poolStore = new PoolStore(dataDirectory().resolve("pool.json"));
         PoolStore.LoadResult savedPool = poolStore.load();
 
+        // Sem a variável PICKDIFF_RIOT_KEY (ex.: no PC de um amigo), o app funciona sem as partidas
+        MatchHistoryService matchHistory = new MatchHistoryService(
+                RiotApiClient.fromEnvironment().<RiotSource>map(client -> client),
+                new MatchHistoryStore(dataDirectory().resolve("matches.json")));
+
         MainWindow root = new MainWindow(stage, windowState, catalogService,
-                new ChampionIconLoader(dataDragon, cache), poolStore, savedPool);
+                new ChampionIconLoader(dataDragon, cache), poolStore, savedPool, matchHistory);
         catalogService.load();
 
         Scene scene = new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT);

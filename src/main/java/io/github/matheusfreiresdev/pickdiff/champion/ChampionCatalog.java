@@ -21,4 +21,9 @@ public record ChampionCatalog(String version, List<Champion> champions, boolean 
         // Busca linear: com ~170 campeões e uma pool pequena, um mapa não faria diferença
         return champions.stream().filter(champion -> champion.id().equals(championId)).findFirst();
     }
+
+    /** Campeão pelo número que as partidas usam ({@code championId} = 31). */
+    public Optional<Champion> findByKey(int key) {
+        return champions.stream().filter(champion -> champion.key() == key).findFirst();
+    }
 }

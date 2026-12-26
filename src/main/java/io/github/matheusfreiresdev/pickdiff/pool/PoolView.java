@@ -8,10 +8,16 @@ import io.github.matheusfreiresdev.pickdiff.champion.ChampionIcon;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionPickerPane;
 import io.github.matheusfreiresdev.pickdiff.champion.Lane;
+import io.github.matheusfreiresdev.pickdiff.history.MatchHistory;
+import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
+import io.github.matheusfreiresdev.pickdiff.history.PlayerStats;
+import io.github.matheusfreiresdev.pickdiff.history.RiotApiClient;
+import io.github.matheusfreiresdev.pickdiff.history.RiotId;
 import io.github.matheusfreiresdev.pickdiff.ui.DotMeter;
 import io.github.matheusfreiresdev.pickdiff.ui.PanelLayer;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -22,6 +28,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -43,6 +50,7 @@ public class PoolView extends VBox {
     private final Pool pool;
     private final PoolStore poolStore;
     private final PanelLayer panels;
+    private final MatchHistoryService matchHistory;
 
     private final Label summary = new Label();
     private final Label catalogStatus = new Label();
@@ -51,15 +59,20 @@ public class PoolView extends VBox {
     private final VBox groups = new VBox(16);
     /** Criado uma vez e reaproveitado a cada abertura: os 173 ícones não são recriados. */
     private final ChampionPickerPane picker = new ChampionPickerPane();
+    private final TextField riotIdField = new TextField();
+    private final Button updateMatches = new Button("Atualizar partidas");
+    private final Label historyStatus = new Label();
 
     public PoolView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader,
-                    PoolStore poolStore, PoolStore.LoadResult savedPool, PanelLayer panels) {
+                    PoolStore poolStore, PoolStore.LoadResult savedPool, PanelLayer panels,
+                    MatchHistoryService matchHistory) {
         super(12);
         this.catalogService = catalogService;
         this.iconLoader = iconLoader;
         this.pool = savedPool.pool();
         this.poolStore = poolStore;
         this.panels = panels;
+        this.matchHistory = matchHistory;
 
         Label title = new Label("Pool");
         title.getStyleClass().add("screen-title");
@@ -82,7 +95,7 @@ public class PoolView extends VBox {
         scroll.getStyleClass().add("champion-grid");
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        getChildren().addAll(header, summary, catalogStatus, retry);
+        getChildren().addAll(header, summary, historyBar(), historyStatus, catalogStatus, retry);
         savedPool.backup().ifPresent(backup -> getChildren().add(backupNotice(backup.toString())));
         getChildren().addAll(scroll, legend());
 
@@ -92,7 +105,57 @@ public class PoolView extends VBox {
             refresh();
         });
         catalogService.statusProperty().addListener((observable, before, now) -> refresh());
+        matchHistory.historyProperty().addListener((observable, before, now) -> refresh());
+        matchHistory.statusProperty().addListener((observable, before, now) -> showHistoryStatus());
+        matchHistory.messageProperty().addListener((observable, before, now) -> showHistoryStatus());
+        showHistoryStatus();
         refresh();
+    }
+
+    /** Riot ID + "Atualizar partidas": traz o desempenho real de cada campeão da pool. */
+    private Node historyBar() {
+        riotIdField.setPromptText("Seu Riot ID: Nome#TAG");
+        MatchHistory saved = matchHistory.historyProperty().get();
+        if (saved != null) {
+            riotIdField.setText(saved.riotId());
+        }
+        riotIdField.setOnAction(event -> updateMatches()); // Enter no campo também atualiza
+        updateMatches.setOnAction(event -> updateMatches());
+
+        boolean noKey = matchHistory.statusProperty().get() == MatchHistoryService.Status.NO_KEY;
+        riotIdField.setDisable(noKey);
+        updateMatches.disableProperty().bind(
+                matchHistory.statusProperty().isEqualTo(MatchHistoryService.Status.LOADING).or(
+                        matchHistory.statusProperty().isEqualTo(MatchHistoryService.Status.NO_KEY)));
+
+        HBox.setHgrow(riotIdField, Priority.ALWAYS);
+        HBox bar = new HBox(8, riotIdField, updateMatches);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        return bar;
+    }
+
+    private void updateMatches() {
+        Optional<RiotId> riotId = RiotId.parse(riotIdField.getText());
+        if (riotId.isEmpty()) {
+            historyStatus.setText("Digite o Riot ID no formato Nome#TAG.");
+            historyStatus.getStyleClass().setAll("label", "status-error");
+            setShown(historyStatus, true);
+            return;
+        }
+        matchHistory.refresh(riotId.get());
+    }
+
+    private void showHistoryStatus() {
+        MatchHistoryService.Status status = matchHistory.statusProperty().get();
+        String text = status == MatchHistoryService.Status.NO_KEY
+                ? "Para ver suas partidas, salve a chave da Riot na variável " + RiotApiClient.KEY_VARIABLE
+                  + " e reabra o app."
+                : matchHistory.messageProperty().get();
+        historyStatus.setText(text);
+        historyStatus.setWrapText(true);
+        historyStatus.getStyleClass().setAll("label",
+                status == MatchHistoryService.Status.FAILED ? "status-error" : "text-muted");
+        setShown(historyStatus, !text.isEmpty());
     }
 
     /** Redesenha tudo a partir da pool e do catálogo atuais. */
@@ -108,13 +171,14 @@ public class PoolView extends VBox {
             return;
         }
         ChampionCatalog catalog = catalogService.catalogProperty().get();
+        PlayerStats stats = matchHistory.stats(catalog);
         groups.getChildren().clear();
         for (Map.Entry<Lane, List<PoolEntry>> group : pool.byMainLane().entrySet()) {
-            groups.getChildren().add(laneGroup(group.getKey(), group.getValue(), catalog));
+            groups.getChildren().add(laneGroup(group.getKey(), group.getValue(), catalog, stats));
         }
     }
 
-    private Node laneGroup(Lane lane, List<PoolEntry> entries, ChampionCatalog catalog) {
+    private Node laneGroup(Lane lane, List<PoolEntry> entries, ChampionCatalog catalog, PlayerStats stats) {
         Label name = new Label(lane.displayName().toUpperCase());
         Label count = new Label(String.valueOf(entries.size()));
         Region spacer = new Region();
@@ -134,12 +198,12 @@ public class PoolView extends VBox {
             group.getChildren().add(empty);
         }
         for (PoolEntry entry : entries) {
-            group.getChildren().add(row(entry, catalog));
+            group.getChildren().add(row(entry, catalog, stats));
         }
         return group;
     }
 
-    private Node row(PoolEntry entry, ChampionCatalog catalog) {
+    private Node row(PoolEntry entry, ChampionCatalog catalog, PlayerStats stats) {
         Optional<Champion> champion = catalog == null ? Optional.empty() : catalog.find(entry.championId());
 
         // Sem catálogo (ou campeão desconhecido): mostra o id e só as iniciais
@@ -148,8 +212,16 @@ public class PoolView extends VBox {
                 .orElseGet(() -> new ChampionIcon(entry.championId(), ICON_SIZE));
         Label name = new Label(champion.map(Champion::name).orElse(entry.championId()));
         name.getStyleClass().add("pool-row-name");
-        name.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(name, Priority.ALWAYS);
+        // Nome e, embaixo, o desempenho real: numa linha própria, para caber em 480 px
+        VBox nameBox = new VBox(1, name);
+        stats.champion(entry.championId()).ifPresent(record -> {
+            Label line = new Label(statsText(record));
+            line.getStyleClass().add("row-stats");
+            nameBox.getChildren().add(line);
+        });
+        nameBox.setAlignment(Pos.CENTER_LEFT);
+        nameBox.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(nameBox, Priority.ALWAYS);
 
         // Informação: "+ rota secundária" e o domínio
         HBox info = new HBox(10);
@@ -179,7 +251,7 @@ public class PoolView extends VBox {
         StackPane trailing = new StackPane(info, actions);
         trailing.setAlignment(Pos.CENTER_RIGHT);
 
-        HBox row = new HBox(10, icon, name, trailing);
+        HBox row = new HBox(10, icon, nameBox, trailing);
         row.getStyleClass().add("pool-row");
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
@@ -326,6 +398,13 @@ public class PoolView extends VBox {
         });
         setShown(catalogStatus, !text.isEmpty());
         setShown(retry, status == Status.FAILED);
+    }
+
+    /** "12 partidas · 58% · KDA 3,1" (KDA com vírgula, como no Brasil). */
+    static String statsText(PlayerStats.Record record) {
+        return record.games() + (record.games() == 1 ? " partida" : " partidas")
+                + " · " + Math.round(record.winRate() * 100) + "%"
+                + " · KDA " + String.format(Locale.forLanguageTag("pt-BR"), "%.1f", record.kda());
     }
 
     static String countText(int champions, int lanes) {

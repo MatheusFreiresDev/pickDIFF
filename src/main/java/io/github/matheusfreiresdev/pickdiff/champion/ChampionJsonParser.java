@@ -58,6 +58,7 @@ public class ChampionJsonParser {
         }
         return new Champion(
                 requireField(node, "id").asString(),
+                Integer.parseInt(requireField(node, "key").asString()), // vem como texto: "31"
                 requireField(node, "name").asString(),
                 requireField(node, "title").asString(),
                 classes,

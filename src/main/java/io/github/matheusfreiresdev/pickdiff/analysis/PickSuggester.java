@@ -5,7 +5,9 @@ import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion.Reason;
 import io.github.matheusfreiresdev.pickdiff.attributes.AttributesCatalog;
 import io.github.matheusfreiresdev.pickdiff.attributes.ChampionAttributes;
 import io.github.matheusfreiresdev.pickdiff.attributes.Scaling;
+import io.github.matheusfreiresdev.pickdiff.champion.Champion;
 import io.github.matheusfreiresdev.pickdiff.champion.Lane;
+import io.github.matheusfreiresdev.pickdiff.history.PlayerStats;
 import io.github.matheusfreiresdev.pickdiff.pool.Mastery;
 import io.github.matheusfreiresdev.pickdiff.pool.Pool;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolEntry;
@@ -25,6 +27,10 @@ import java.util.Set;
  *
  * <p>Olha o domínio do jogador, o próprio time e, com peso menor, o time
  * inimigo. Isso amplia a decisão original da H6 (mvp.md), a pedido do usuário.
+ *
+ * <p>Com o histórico de partidas, também olha o desempenho real do jogador:
+ * a taxa de vitória com o campeão e o resultado contra o oponente provável.
+ * Sempre mostrando quantas partidas, e só a partir de um mínimo.
  */
 public class PickSuggester {
 
@@ -53,6 +59,15 @@ public class PickSuggester {
     static final int ENEMY_TREND = 2;
     static final int HIGH_ENEMY_CC = 8;
 
+    // Desempenho real: vale tanto quanto um nível de domínio, porque é dado e não opinião
+    static final int PERSONAL_WINRATE = 2;
+    static final int PERSONAL_MATCHUP = 2;
+    /** Menos que isso é sorte ou azar, não tendência. */
+    static final int MIN_GAMES_FOR_WINRATE = 3;
+    static final int MIN_GAMES_FOR_MATCHUP = 2;
+    static final double GOOD_WINRATE = 0.55;
+    static final double BAD_WINRATE = 0.45;
+
     private final AttributesCatalog attributes;
 
     public PickSuggester(AttributesCatalog attributes) {
@@ -74,6 +89,15 @@ public class PickSuggester {
      */
     public List<Suggestion> suggest(List<String> allies, List<String> enemies, List<String> bans,
                                     Pool pool, Optional<Lane> myLane) {
+        return suggest(allies, enemies, bans, pool, myLane, PlayerStats.EMPTY, Optional.empty());
+    }
+
+    /**
+     * @param stats    desempenho nas partidas do jogador ({@link PlayerStats#EMPTY} se não houver)
+     * @param opponent inimigo provável da sua rota (dedução da 8.2), para o matchup
+     */
+    public List<Suggestion> suggest(List<String> allies, List<String> enemies, List<String> bans,
+                                    Pool pool, Optional<Lane> myLane, PlayerStats stats, Optional<Champion> opponent) {
         Set<String> taken = new HashSet<>(allies);
         taken.addAll(enemies);
         taken.addAll(bans);
@@ -85,7 +109,7 @@ public class PickSuggester {
             if (taken.contains(entry.championId()) || !playsLane(entry, myLane)) {
                 continue;
             }
-            suggestions.add(score(entry, team, enemy, myLane));
+            suggestions.add(score(entry, team, enemy, myLane, stats, opponent));
         }
         suggestions.sort(Comparator.comparingInt(Suggestion::score).reversed()
                 .thenComparing(s -> s.entry().mastery(), Comparator.reverseOrder())
@@ -99,7 +123,8 @@ public class PickSuggester {
                 || entry.secondaryLane().equals(myLane);
     }
 
-    private Suggestion score(PoolEntry entry, TeamProfile team, TeamProfile enemy, Optional<Lane> myLane) {
+    private Suggestion score(PoolEntry entry, TeamProfile team, TeamProfile enemy, Optional<Lane> myLane,
+                             PlayerStats stats, Optional<Champion> opponent) {
         List<Reason> reasons = new ArrayList<>();
         int score = entry.mastery().level() * POINTS_PER_MASTERY_LEVEL;
 
@@ -111,6 +136,9 @@ public class PickSuggester {
             score -= SECONDARY_LANE_PENALTY;
             reasons.add(new Reason(Kind.NEGATIVE, "É sua rota secundária com ele"));
         }
+        // Antes dos atributos: o desempenho real vale mesmo para campeão sem dados curados
+        score += winRateRule(entry.championId(), stats, reasons);
+        score += matchupRule(entry.championId(), stats, opponent, reasons);
 
         Optional<ChampionAttributes> found = attributes.find(entry.championId());
         if (found.isEmpty()) {
@@ -125,6 +153,55 @@ public class PickSuggester {
         score += scalingRule(champion, team, reasons);
         score += enemyRules(champion, team, enemy, reasons);
         return new Suggestion(entry, score, reasons);
+    }
+
+    /** Taxa de vitória com o campeão, a partir de {@value #MIN_GAMES_FOR_WINRATE} partidas. */
+    private static int winRateRule(String championId, PlayerStats stats, List<Reason> reasons) {
+        Optional<PlayerStats.Record> found = stats.champion(championId)
+                .filter(record -> record.games() >= MIN_GAMES_FOR_WINRATE);
+        if (found.isEmpty()) {
+            return 0;
+        }
+        PlayerStats.Record record = found.get();
+        String text = percent(record.winRate()) + " de vitória com ele (" + games(record.games()) + ")";
+        if (record.winRate() >= GOOD_WINRATE) {
+            reasons.add(new Reason(Kind.POSITIVE, text));
+            return PERSONAL_WINRATE;
+        }
+        if (record.winRate() <= BAD_WINRATE) {
+            reasons.add(new Reason(Kind.NEGATIVE, "Só " + text));
+            return -PERSONAL_WINRATE;
+        }
+        return 0; // entre 45% e 55%: nem bom nem ruim, não pesa
+    }
+
+    /** Resultado do jogador com este campeão contra o oponente provável da rota. */
+    private static int matchupRule(String championId, PlayerStats stats, Optional<Champion> opponent,
+                                   List<Reason> reasons) {
+        if (opponent.isEmpty()) {
+            return 0;
+        }
+        Optional<PlayerStats.Record> found = stats.matchup(championId, opponent.get().id())
+                .filter(record -> record.games() >= MIN_GAMES_FOR_MATCHUP);
+        if (found.isEmpty() || found.get().wins() == found.get().losses()) {
+            return 0;
+        }
+        PlayerStats.Record record = found.get();
+        String text = "Contra " + opponent.get().name() + ": " + record.wins() + "V–" + record.losses() + "D com ele";
+        if (record.wins() > record.losses()) {
+            reasons.add(new Reason(Kind.POSITIVE, text));
+            return PERSONAL_MATCHUP;
+        }
+        reasons.add(new Reason(Kind.NEGATIVE, text));
+        return -PERSONAL_MATCHUP;
+    }
+
+    private static String percent(double share) {
+        return Math.round(share * 100) + "%";
+    }
+
+    private static String games(int count) {
+        return count + (count == 1 ? " partida" : " partidas");
     }
 
     /**

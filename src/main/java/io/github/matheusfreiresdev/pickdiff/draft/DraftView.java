@@ -1,6 +1,7 @@
 package io.github.matheusfreiresdev.pickdiff.draft;
 
 import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer;
+import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
 import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer.Assignment;
 import io.github.matheusfreiresdev.pickdiff.analysis.PickSuggester;
 import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion;
@@ -72,6 +73,7 @@ public class DraftView extends VBox {
     private final PickSuggester suggester;
     private final LaneDeducer laneDeducer;
     private final PanelLayer panels;
+    private final MatchHistoryService matchHistory;
 
     /** Estado do draft: ids dos campeões, null = slot vazio. */
     private final String[] allies = new String[ALLY_SLOTS];
@@ -91,7 +93,7 @@ public class DraftView extends VBox {
     private final FlowPane bansBox = new FlowPane(4, 4);
 
     public DraftView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader, Pool pool,
-                     AttributesCatalog attributes, PanelLayer panels) {
+                     AttributesCatalog attributes, PanelLayer panels, MatchHistoryService matchHistory) {
         super(12);
         this.catalogService = catalogService;
         this.iconLoader = iconLoader;
@@ -100,6 +102,7 @@ public class DraftView extends VBox {
         this.suggester = new PickSuggester(attributes);
         this.laneDeducer = new LaneDeducer(attributes);
         this.panels = panels;
+        this.matchHistory = matchHistory;
 
         Label title = new Label("Draft");
         title.getStyleClass().add("screen-title");
@@ -158,6 +161,8 @@ public class DraftView extends VBox {
             picker.setCatalog(now, iconLoader);
             refresh();
         });
+        // Partidas novas mudam as sugestões (taxa de vitória e matchups)
+        matchHistory.historyProperty().addListener((observable, before, now) -> refresh());
         // A pool pode ter mudado na outra tela: recalcula sempre que o Draft volta a aparecer
         sceneProperty().addListener((observable, before, now) -> {
             if (now != null) {
@@ -246,15 +251,17 @@ public class DraftView extends VBox {
         allyProfile.setText(profileText(TeamProfile.of(picked(allies), attributes)));
         enemyProfile.setText(profileText(TeamProfile.of(picked(enemies), attributes)));
         showBans(catalog);
-        showSuggestions(catalog);
+        showSuggestions(catalog, opponent);
     }
 
-    private void showSuggestions(ChampionCatalog catalog) {
+    private void showSuggestions(ChampionCatalog catalog, Optional<String> opponent) {
         if (pool.isEmpty()) {
             suggestionsBox.getChildren().setAll(muted("Adicione campeões na Pool para receber sugestões."));
             return;
         }
-        List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), bans, pool, selectedLane());
+        Optional<Champion> opponentChampion = catalog == null ? Optional.empty() : opponent.flatMap(catalog::find);
+        List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), bans, pool, selectedLane(),
+                matchHistory.stats(catalog), opponentChampion);
         if (suggestions.isEmpty()) {
             suggestionsBox.getChildren().setAll(muted("Nenhum campeão da sua pool disponível para esta rota."));
             return;

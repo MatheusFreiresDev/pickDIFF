@@ -81,6 +81,6 @@ class ChampionSearchTest {
     }
 
     private static Champion champion(String id, String name, ChampionClass... classes) {
-        return new Champion(id, name, "título", Set.of(classes), id + ".png");
+        return new Champion(id, 0, name, "título", Set.of(classes), id + ".png");
     }
 }

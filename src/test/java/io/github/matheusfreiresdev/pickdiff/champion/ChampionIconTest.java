@@ -26,7 +26,7 @@ class ChampionIconTest {
     @Test
     @DisplayName("tooltip com nome, título e classes em ordem fixa")
     void tooltipText() {
-        Champion nocturne = new Champion("Nocturne", "Nocturne", "o Eterno Pesadelo",
+        Champion nocturne = new Champion("Nocturne", 56, "Nocturne", "o Eterno Pesadelo",
                 Set.of(ChampionClass.FIGHTER, ChampionClass.ASSASSIN), "Nocturne.png");
 
         assertEquals("Nocturne\no Eterno Pesadelo\nLutador · Assassino", ChampionIcon.tooltipText(nocturne));

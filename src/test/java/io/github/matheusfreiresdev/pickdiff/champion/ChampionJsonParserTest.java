@@ -34,6 +34,12 @@ class ChampionJsonParserTest {
     }
 
     @Test
+    @DisplayName("lê o número do campeão, que as partidas usam")
+    void readsChampionKey() {
+        assertEquals(31, find(parser.parseChampions(sampleJson), "Chogath").key());
+    }
+
+    @Test
     @DisplayName("separa id (para salvar) do nome de exibição (para mostrar)")
     void keepsIdAndDisplayNameApart() {
         Champion chogath = find(parser.parseChampions(sampleJson), "Chogath");
@@ -74,7 +80,7 @@ class ChampionJsonParserTest {
     @DisplayName("ignora uma tag que ainda não conhecemos, sem quebrar")
     void ignoresUnknownTag() {
         String json = """
-                {"data": {"Novo": {"id": "Novo", "name": "Novo", "title": "o Novo",
+                {"data": {"Novo": {"id": "Novo", "key": "999", "name": "Novo", "title": "o Novo",
                   "image": {"full": "Novo.png"}, "tags": ["Mage", "Bard-like"]}}}
                 """;
 
@@ -85,7 +91,7 @@ class ChampionJsonParserTest {
     @DisplayName("avisa com clareza se o formato do arquivo mudar")
     void failsClearlyWhenFieldIsMissing() {
         String json = """
-                {"data": {"Novo": {"id": "Novo", "title": "o Novo", "image": {"full": "Novo.png"}, "tags": []}}}
+                {"data": {"Novo": {"id": "Novo", "key": "999", "title": "o Novo", "image": {"full": "Novo.png"}, "tags": []}}}
                 """;
 
         DataDragonException error = assertThrows(DataDragonException.class, () -> parser.parseChampions(json));

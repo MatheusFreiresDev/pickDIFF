@@ -8,12 +8,17 @@ import io.github.matheusfreiresdev.pickdiff.attributes.AttributesCatalog;
 import io.github.matheusfreiresdev.pickdiff.attributes.ChampionAttributes;
 import io.github.matheusfreiresdev.pickdiff.attributes.DamageType;
 import io.github.matheusfreiresdev.pickdiff.attributes.Scaling;
+import io.github.matheusfreiresdev.pickdiff.champion.Champion;
 import io.github.matheusfreiresdev.pickdiff.champion.Lane;
+import io.github.matheusfreiresdev.pickdiff.history.PlayerStats;
+import io.github.matheusfreiresdev.pickdiff.history.PlayerStats.Record;
 import io.github.matheusfreiresdev.pickdiff.pool.Mastery;
 import io.github.matheusfreiresdev.pickdiff.pool.Pool;
 import io.github.matheusfreiresdev.pickdiff.pool.PoolEntry;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -187,6 +192,82 @@ class PickSuggesterTest {
         assertEquals(List.of("Desconhecido"), profile.missing());
         assertEquals(75, profile.physicalPercent()); // (1 + 0,5) / 2
         assertEquals(3, profile.maxEngage());
+    }
+
+    @Test
+    @DisplayName("boa taxa de vitória sobe o campeão, com o número de partidas no texto")
+    void goodWinRateWeighs() {
+        Pool pool = new Pool(List.of(
+                PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.COMFORTABLE),
+                PoolEntry.of("ApJungle", Lane.JUNGLE, Mastery.COMFORTABLE)));
+        PlayerStats stats = new PlayerStats(Map.of("AdJungle", new Record(10, 7, 50, 30, 60)), Map.of());
+
+        List<Suggestion> result = suggester.suggest(List.of(), List.of(), List.of(), pool,
+                Optional.of(Lane.JUNGLE), stats, Optional.empty());
+
+        assertEquals("AdJungle", result.getFirst().entry().championId());
+        assertTrue(hasReason(result.getFirst(), Kind.POSITIVE, "70% de vitória com ele (10 partidas)"));
+    }
+
+    @Test
+    @DisplayName("taxa de vitória baixa vira justificativa negativa")
+    void badWinRate() {
+        Pool pool = new Pool(List.of(PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.MAIN)));
+        PlayerStats stats = new PlayerStats(Map.of("AdJungle", new Record(5, 1, 10, 30, 10)), Map.of());
+
+        Suggestion only = suggester.suggest(List.of(), List.of(), List.of(), pool,
+                Optional.of(Lane.JUNGLE), stats, Optional.empty()).getFirst();
+
+        assertTrue(hasReason(only, Kind.NEGATIVE, "Só 20% de vitória com ele (5 partidas)"));
+    }
+
+    @Test
+    @DisplayName("com menos de 3 partidas, a taxa de vitória não conta")
+    void fewGamesIgnored() {
+        Pool pool = new Pool(List.of(PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.MAIN)));
+        PlayerStats stats = new PlayerStats(Map.of("AdJungle", new Record(2, 2, 10, 0, 10)), Map.of());
+
+        Suggestion withStats = suggester.suggest(List.of(), List.of(), List.of(), pool,
+                Optional.of(Lane.JUNGLE), stats, Optional.empty()).getFirst();
+        Suggestion without = suggester.suggest(List.of(), List.of(), pool, Optional.of(Lane.JUNGLE)).getFirst();
+
+        assertEquals(without.score(), withStats.score());
+        assertTrue(withStats.reasons().stream().noneMatch(r -> r.text().contains("vitória")));
+    }
+
+    @Test
+    @DisplayName("matchup contra o oponente provável: vitórias e derrotas no texto")
+    void matchupAgainstOpponent() {
+        Pool pool = new Pool(List.of(
+                PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.COMFORTABLE),
+                PoolEntry.of("ApJungle", Lane.JUNGLE, Mastery.COMFORTABLE)));
+        PlayerStats stats = new PlayerStats(Map.of(), Map.of(
+                "AdJungle", Map.of("Nocturne", new Record(4, 1, 0, 0, 0)),
+                "ApJungle", Map.of("Nocturne", new Record(4, 3, 0, 0, 0))));
+        Champion nocturne = new Champion("Nocturne", 56, "Nocturne", "o Eterno Pesadelo", Set.of(), "Nocturne.png");
+
+        List<Suggestion> result = suggester.suggest(List.of(), List.of("Nocturne"), List.of(), pool,
+                Optional.of(Lane.JUNGLE), stats, Optional.of(nocturne));
+
+        assertEquals("ApJungle", result.getFirst().entry().championId());
+        assertTrue(hasReason(result.getFirst(), Kind.POSITIVE, "Contra Nocturne: 3V–1D com ele"));
+        assertTrue(hasReason(result.get(1), Kind.NEGATIVE, "Contra Nocturne: 1V–3D com ele"));
+    }
+
+    @Test
+    @DisplayName("matchup empatado ou com 1 partida só não pesa")
+    void matchupNeedsTrend() {
+        Pool pool = new Pool(List.of(PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.MAIN)));
+        PlayerStats stats = new PlayerStats(Map.of(), Map.of(
+                "AdJungle", Map.of("Nocturne", new Record(2, 1, 0, 0, 0), "Amumu", new Record(1, 1, 0, 0, 0))));
+        Champion nocturne = new Champion("Nocturne", 56, "Nocturne", "", Set.of(), "Nocturne.png");
+        Champion amumu = new Champion("Amumu", 32, "Amumu", "", Set.of(), "Amumu.png");
+
+        for (Champion opponent : List.of(nocturne, amumu)) {
+            Suggestion only = suggester.suggest(List.of(), List.of(), List.of(), pool,
+                    Optional.of(Lane.JUNGLE), stats, Optional.of(opponent)).getFirst();
+            assertTrue(only.reasons().stream().noneMatch(r -> r.text().startsWith("Contra")));
+        }
     }
 
     private static ChampionAttributes attr(String id, Lane lane, DamageType damage, int cc, int engage) {
