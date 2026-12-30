@@ -20,7 +20,7 @@ foreach ($old in 'target\PickDiff', 'target\PickDiff-windows.zip') {
     if (Test-Path $old) { Remove-Item $old -Recurse -Force }
 }
 
-& .\mvnw.cmd -B -q compile javafx:jlink
+& .\mvnw.cmd -B -q compile javafx:jlink@pacote  # @pacote: sem o "Ao vivo"
 if ($LASTEXITCODE -ne 0) { throw "O Maven falhou (código $LASTEXITCODE)." }
 
 # Atalho na raiz do pacote. javaw = sem a janela preta de console.

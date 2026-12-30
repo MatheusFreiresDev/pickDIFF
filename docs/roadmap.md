@@ -69,12 +69,12 @@
 - [x] Criar testes unitários
 - [ ] Validar resultados com drafts reais (depende da revisão da base)
 
-### 06 — Integração com LoL · 0/5 *(opcional)*
-- [ ] Estudar funcionamento da LCU
-- [ ] Validar permissões e endpoints
-- [ ] Detectar cliente aberto
-- [ ] Monitorar estados disponíveis
-- [ ] Tratar desconexões e erros
+### 06 — Integração com LoL · 4/5 *(opcional, só rodando pelo código)*
+- [x] Estudar funcionamento da LCU (docs/pesquisa-riot.md, 3.1)
+- [ ] Validar permissões e endpoints (pergunta à Riot pendente)
+- [x] Detectar cliente aberto (lockfile)
+- [x] Monitorar estados disponíveis (seleção de campeões, a cada 1 s)
+- [x] Tratar desconexões e erros (cliente fechado ou reiniciando)
 
 ### 09 — Integração da experiência · 0/3
 - [ ] Atualizar interface quando houver mudanças

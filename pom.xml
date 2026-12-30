@@ -7,7 +7,7 @@
     <!-- Identidade do projeto: groupId (quem) + artifactId (o quê) + version -->
     <groupId>io.github.matheusfreiresdev</groupId>
     <artifactId>pickdiff</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <name>PickDiff</name>
 
     <properties>
@@ -81,8 +81,6 @@
                     <options>
                         <!-- O JavaFX carrega bibliotecas nativas; o Java 25 exige autorização explícita -->
                         <option>--enable-native-access=javafx.graphics</option>
-                        <!-- Liga o "Ao vivo" do Draft (LCU) só para quem roda pelo código -->
-                        <option>-Dpickdiff.liveDraft=true</option>
                     </options>
                     <!-- javafx:jlink: gera um pacote com um Java próprio, que roda sem instalar nada -->
                     <launcher>PickDiff</launcher>
@@ -92,6 +90,22 @@
                     <noHeaderFiles>true</noHeaderFiles>
                     <noManPages>true</noManPages>
                 </configuration>
+                <executions>
+                    <!-- mvnw javafx:run (e javafx:jlink sem id): liga o "Ao vivo" (LCU) para quem roda pelo código -->
+                    <execution>
+                        <id>default-cli</id>
+                        <configuration>
+                            <options>
+                                <option>--enable-native-access=javafx.graphics</option>
+                                <option>-Dpickdiff.liveDraft=true</option>
+                            </options>
+                        </configuration>
+                    </execution>
+                    <!-- mvnw javafx:jlink@pacote: o zip para outras pessoas, SEM o "Ao vivo" -->
+                    <execution>
+                        <id>pacote</id>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
