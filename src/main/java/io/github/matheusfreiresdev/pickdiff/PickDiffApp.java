@@ -20,6 +20,7 @@ import java.util.Optional;
 import javafx.application.Application;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -72,6 +73,11 @@ public class PickDiffApp extends Application {
         scene.getStylesheets().add(PickDiffApp.class.getResource("theme.css").toExternalForm());
 
         stage.setTitle("PickDiff");
+        // Ícone da janela e da barra de tarefas; o Windows escolhe o tamanho que precisar
+        for (int size : new int[] {16, 32, 64, 256}) {
+            stage.getIcons().add(new Image(PickDiffApp.class
+                    .getResource("icons/pickdiff-" + size + ".png").toExternalForm()));
+        }
         stage.setScene(scene);
         stage.setMinWidth(CONTENT_WIDTH);
         stage.setMinHeight(MIN_HEIGHT);
