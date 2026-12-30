@@ -9,6 +9,8 @@ import io.github.matheusfreiresdev.pickdiff.champion.ChampionCatalogService;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.DataDragonClient;
 import io.github.matheusfreiresdev.pickdiff.client.ChampSelectWatcher;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterService;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterStore;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryStore;
 import io.github.matheusfreiresdev.pickdiff.history.RiotApiClient;
@@ -54,9 +56,11 @@ public class PickDiffApp extends Application {
         PoolStore.LoadResult savedPool = poolStore.load();
 
         // Sem a variável PICKDIFF_RIOT_KEY (ex.: no PC de um amigo), o app funciona sem as partidas
+        Optional<RiotSource> riot = RiotApiClient.fromEnvironment().map(client -> client);
         MatchHistoryService matchHistory = new MatchHistoryService(
-                RiotApiClient.fromEnvironment().<RiotSource>map(client -> client),
-                new MatchHistoryStore(dataDirectory().resolve("matches.json")));
+                riot, new MatchHistoryStore(dataDirectory().resolve("matches.json")));
+        // Counters de elo alto: a mesma chave, outro arquivo
+        CounterService counters = new CounterService(riot, new CounterStore(dataDirectory().resolve("counters.json")));
 
         // Leitura da seleção de campeões (LCU): só com -Dpickdiff.liveDraft=true, ligado no
         // mvnw javafx:run. O pacote para amigos não liga, enquanto a Riot não responder
@@ -66,7 +70,7 @@ public class PickDiffApp extends Application {
                 : Optional.empty();
 
         MainWindow root = new MainWindow(stage, windowState, catalogService,
-                new ChampionIconLoader(dataDragon, cache), poolStore, savedPool, matchHistory, liveDraft);
+                new ChampionIconLoader(dataDragon, cache), poolStore, savedPool, matchHistory, counters, liveDraft);
         catalogService.load();
 
         Scene scene = new Scene(root, CONTENT_WIDTH, CONTENT_HEIGHT);

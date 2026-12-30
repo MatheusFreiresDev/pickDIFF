@@ -7,6 +7,8 @@ import io.github.matheusfreiresdev.pickdiff.attributes.ChampionAttributes;
 import io.github.matheusfreiresdev.pickdiff.attributes.Scaling;
 import io.github.matheusfreiresdev.pickdiff.champion.Champion;
 import io.github.matheusfreiresdev.pickdiff.champion.Lane;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterLookup;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterTable;
 import io.github.matheusfreiresdev.pickdiff.history.PlayerStats;
 import io.github.matheusfreiresdev.pickdiff.pool.Mastery;
 import io.github.matheusfreiresdev.pickdiff.pool.Pool;
@@ -67,6 +69,12 @@ public class PickSuggester {
     static final int MIN_GAMES_FOR_MATCHUP = 2;
     static final double GOOD_WINRATE = 0.55;
     static final double BAD_WINRATE = 0.45;
+    // Counters de elo alto: pesam mais que um nível de domínio, para trocar a sugestão
+    static final int COUNTERED = 4;
+    static final int FAVORED = 2;
+    static final int MIN_GAMES_FOR_COUNTER = 15;
+    static final double COUNTERED_WINRATE = 0.47;
+    static final double FAVORED_WINRATE = 0.53;
 
     private final AttributesCatalog attributes;
 
@@ -98,6 +106,13 @@ public class PickSuggester {
      */
     public List<Suggestion> suggest(List<String> allies, List<String> enemies, List<String> bans,
                                     Pool pool, Optional<Lane> myLane, PlayerStats stats, Optional<Champion> opponent) {
+        return suggest(allies, enemies, bans, pool, myLane, stats, opponent, CounterLookup.NONE);
+    }
+
+    /** @param counters quem vence quem em cada rota, em partidas de elo alto */
+    public List<Suggestion> suggest(List<String> allies, List<String> enemies, List<String> bans,
+                                    Pool pool, Optional<Lane> myLane, PlayerStats stats, Optional<Champion> opponent,
+                                    CounterLookup counters) {
         Set<String> taken = new HashSet<>(allies);
         taken.addAll(enemies);
         taken.addAll(bans);
@@ -109,7 +124,7 @@ public class PickSuggester {
             if (taken.contains(entry.championId()) || !playsLane(entry, myLane)) {
                 continue;
             }
-            suggestions.add(score(entry, team, enemy, myLane, stats, opponent));
+            suggestions.add(score(entry, team, enemy, myLane, stats, opponent, counters));
         }
         suggestions.sort(Comparator.comparingInt(Suggestion::score).reversed()
                 .thenComparing(s -> s.entry().mastery(), Comparator.reverseOrder())
@@ -124,7 +139,7 @@ public class PickSuggester {
     }
 
     private Suggestion score(PoolEntry entry, TeamProfile team, TeamProfile enemy, Optional<Lane> myLane,
-                             PlayerStats stats, Optional<Champion> opponent) {
+                             PlayerStats stats, Optional<Champion> opponent, CounterLookup counters) {
         List<Reason> reasons = new ArrayList<>();
         int score = entry.mastery().level() * POINTS_PER_MASTERY_LEVEL;
 
@@ -139,6 +154,7 @@ public class PickSuggester {
         // Antes dos atributos: o desempenho real vale mesmo para campeão sem dados curados
         score += winRateRule(entry.championId(), stats, reasons);
         score += matchupRule(entry.championId(), stats, opponent, reasons);
+        score += counterRule(entry, myLane, opponent, counters, reasons);
 
         Optional<ChampionAttributes> found = attributes.find(entry.championId());
         if (found.isEmpty()) {
@@ -153,6 +169,35 @@ public class PickSuggester {
         score += scalingRule(champion, team, reasons);
         score += enemyRules(champion, team, enemy, reasons);
         return new Suggestion(entry, score, reasons);
+    }
+
+    /**
+     * Counter do oponente da rota, em partidas reais de Challenger: quem perde
+     * o confronto desce o bastante para outro campeão da pool subir.
+     * Com menos de {@value #MIN_GAMES_FOR_COUNTER} partidas, não opina.
+     */
+    private static int counterRule(PoolEntry entry, Optional<Lane> myLane, Optional<Champion> opponent,
+                                   CounterLookup counters, List<Reason> reasons) {
+        if (opponent.isEmpty()) {
+            return 0;
+        }
+        Lane lane = myLane.orElse(entry.mainLane());
+        Optional<CounterTable.Duel> found = counters.duel(lane, entry.championId(), opponent.get().id());
+        if (found.isEmpty() || found.get().games() < MIN_GAMES_FOR_COUNTER) {
+            return 0;
+        }
+        CounterTable.Duel duel = found.get();
+        int percent = (int) Math.round(duel.winRate() * 100);
+        String sample = " (" + percent + "%, " + duel.games() + " partidas em elo alto)";
+        if (duel.winRate() <= COUNTERED_WINRATE) {
+            reasons.add(new Reason(Kind.NEGATIVE, opponent.get().name() + " costuma vencer esse confronto" + sample));
+            return -COUNTERED;
+        }
+        if (duel.winRate() >= FAVORED_WINRATE) {
+            reasons.add(new Reason(Kind.POSITIVE, "Costuma vencer " + opponent.get().name() + sample));
+            return FAVORED;
+        }
+        return 0;
     }
 
     /** Taxa de vitória com o campeão, a partir de {@value #MIN_GAMES_FOR_WINRATE} partidas. */

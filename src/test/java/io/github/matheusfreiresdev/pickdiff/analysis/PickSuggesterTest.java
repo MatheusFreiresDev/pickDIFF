@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterLookup;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterTable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -267,6 +269,39 @@ class PickSuggesterTest {
             Suggestion only = suggester.suggest(List.of(), List.of(), List.of(), pool,
                     Optional.of(Lane.JUNGLE), stats, Optional.of(opponent)).getFirst();
             assertTrue(only.reasons().stream().noneMatch(r -> r.text().startsWith("Contra")));
+        }
+    }
+
+    @Test
+    @DisplayName("counter de elo alto: o campeão que perde o confronto troca de lugar com outro")
+    void counterSwapsSuggestion() {
+        // AdJungle é Main (mais pontos), mas perde para o Warwick em partidas de Challenger
+        Pool pool = new Pool(List.of(
+                PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.MAIN),
+                PoolEntry.of("ApJungle", Lane.JUNGLE, Mastery.COMFORTABLE)));
+        Champion warwick = new Champion("Warwick", 19, "Warwick", "", Set.of(), "Warwick.png");
+        CounterLookup counters = (lane, myId, enemyId) -> lane == Lane.JUNGLE && enemyId.equals("Warwick")
+                ? Optional.of(myId.equals("AdJungle") ? new CounterTable.Duel(40, 16) : new CounterTable.Duel(30, 17))
+                : Optional.empty();
+
+        List<Suggestion> result = suggester.suggest(List.of(), List.of("Warwick"), List.of(), pool,
+                Optional.of(Lane.JUNGLE), PlayerStats.EMPTY, Optional.of(warwick), counters);
+
+        assertEquals("ApJungle", result.getFirst().entry().championId());
+        assertTrue(hasReason(result.getFirst(), Kind.POSITIVE, "Costuma vencer Warwick (57%, 30 partidas em elo alto)"));
+        assertTrue(hasReason(result.get(1), Kind.NEGATIVE, "Warwick costuma vencer esse confronto (40%, 40 partidas"));
+    }
+
+    @Test
+    @DisplayName("counter com poucas partidas ou equilibrado não pesa")
+    void counterNeedsEnoughGames() {
+        Pool pool = new Pool(List.of(PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.MAIN)));
+        Champion warwick = new Champion("Warwick", 19, "Warwick", "", Set.of(), "Warwick.png");
+        for (CounterTable.Duel duel : List.of(new CounterTable.Duel(10, 2), new CounterTable.Duel(60, 30))) {
+            Suggestion only = suggester.suggest(List.of(), List.of("Warwick"), List.of(), pool,
+                    Optional.of(Lane.JUNGLE), PlayerStats.EMPTY, Optional.of(warwick),
+                    (lane, myId, enemyId) -> Optional.of(duel)).getFirst();
+            assertTrue(only.reasons().stream().noneMatch(r -> r.text().contains("elo alto")));
         }
     }
 

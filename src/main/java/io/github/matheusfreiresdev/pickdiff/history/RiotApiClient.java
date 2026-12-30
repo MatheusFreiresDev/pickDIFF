@@ -32,6 +32,8 @@ public class RiotApiClient implements RiotSource {
 
     /** Contas e partidas do servidor BR ficam no roteamento regional "americas". */
     private static final String REGIONAL_URL = "https://americas.api.riotgames.com";
+    /** Ligas ficam no roteamento da plataforma: br1 é o servidor brasileiro. */
+    private static final String PLATFORM_URL = "https://br1.api.riotgames.com";
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
     /** ~16 chamadas por segundo, abaixo do limite da chave pessoal (20 por segundo). */
@@ -72,6 +74,11 @@ public class RiotApiClient implements RiotSource {
     @Override
     public String match(String matchId) {
         return get(REGIONAL_URL + "/lol/match/v5/matches/" + encode(matchId));
+    }
+
+    @Override
+    public String challengerLeague() {
+        return get(PLATFORM_URL + "/lol/league/v4/challengerleagues/by-queue/RANKED_SOLO_5x5");
     }
 
     /** URLEncoder troca espaço por "+", que serve para formulários; num caminho de URL o certo é %20. */

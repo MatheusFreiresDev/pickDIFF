@@ -80,6 +80,55 @@ public class MatchJsonParser {
                 opponentKey));
     }
 
+    /** PUUIDs dos jogadores de uma liga (league-v4). */
+    public List<String> parseLeaguePuuids(String json) {
+        List<String> puuids = new ArrayList<>();
+        for (JsonNode entry : required(readTree(json), "entries").values()) {
+            String puuid = entry.path("puuid").asString("");
+            if (!puuid.isEmpty()) {
+                puuids.add(puuid);
+            }
+        }
+        return puuids;
+    }
+
+    /**
+     * Os confrontos de rota de uma partida: em cada posição, o campeão do time
+     * azul (100) contra o do vermelho (200). Vazio para remake e rendição
+     * antecipada, que não dizem nada sobre o confronto.
+     */
+    public List<LaneDuel> parseLaneDuels(String json) {
+        JsonNode info = required(readTree(json), "info");
+        if (info.path("gameDuration").asLong(0) < MIN_GAME_SECONDS) {
+            return List.of();
+        }
+        JsonNode blue = null;
+        List<LaneDuel> duels = new ArrayList<>();
+        JsonNode participants = required(info, "participants");
+        for (JsonNode participant : participants.values()) {
+            if (participant.path("gameEndedInEarlySurrender").asBoolean(false)) {
+                return List.of();
+            }
+        }
+        for (JsonNode a : participants.values()) {
+            if (a.path("teamId").asInt() != 100) {
+                continue;
+            }
+            Optional<Lane> lane = toLane(a.path("teamPosition").asString(""));
+            if (lane.isEmpty()) {
+                continue;
+            }
+            for (JsonNode b : participants.values()) {
+                if (b.path("teamId").asInt() == 200
+                        && b.path("teamPosition").asString("").equals(a.path("teamPosition").asString())) {
+                    duels.add(new LaneDuel(lane.get(), a.path("championId").asInt(), b.path("championId").asInt(),
+                            a.path("win").asBoolean()));
+                }
+            }
+        }
+        return duels;
+    }
+
     /** Nomes de posição do match-v5 → rotas do PickDiff. */
     static Optional<Lane> toLane(String teamPosition) {
         return switch (teamPosition) {

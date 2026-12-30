@@ -8,6 +8,7 @@ import io.github.matheusfreiresdev.pickdiff.champion.ChampionIcon;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionIconLoader;
 import io.github.matheusfreiresdev.pickdiff.champion.ChampionPickerPane;
 import io.github.matheusfreiresdev.pickdiff.champion.Lane;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterService;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistory;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
 import io.github.matheusfreiresdev.pickdiff.history.PlayerStats;
@@ -27,6 +28,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
@@ -62,10 +64,13 @@ public class PoolView extends VBox {
     private final TextField riotIdField = new TextField();
     private final Button updateMatches = new Button("Atualizar partidas");
     private final Label historyStatus = new Label();
+    private final CounterService counters;
+    private final Button collectCounters = new Button("Coletar counters");
+    private final Label countersStatus = new Label();
 
     public PoolView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader,
                     PoolStore poolStore, PoolStore.LoadResult savedPool, PanelLayer panels,
-                    MatchHistoryService matchHistory) {
+                    MatchHistoryService matchHistory, CounterService counters) {
         super(12);
         this.catalogService = catalogService;
         this.iconLoader = iconLoader;
@@ -73,6 +78,7 @@ public class PoolView extends VBox {
         this.poolStore = poolStore;
         this.panels = panels;
         this.matchHistory = matchHistory;
+        this.counters = counters;
 
         Label title = new Label("Pool");
         title.getStyleClass().add("screen-title");
@@ -95,7 +101,7 @@ public class PoolView extends VBox {
         scroll.getStyleClass().add("champion-grid");
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        getChildren().addAll(header, summary, historyBar(), historyStatus, catalogStatus, retry);
+        getChildren().addAll(header, summary, historyBar(), historyStatus, countersBar(), catalogStatus, retry);
         savedPool.backup().ifPresent(backup -> getChildren().add(backupNotice(backup.toString())));
         getChildren().addAll(scroll, legend());
 
@@ -132,6 +138,40 @@ public class PoolView extends VBox {
         HBox bar = new HBox(8, riotIdField, updateMatches);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
+    }
+
+    /**
+     * Coleta de counters: partidas de Challenger do BR pela Riot API. Leva uns
+     * 15 minutos por rodada; o botão também serve para parar.
+     */
+    private Node countersBar() {
+        countersStatus.getStyleClass().add("legend-label");
+        countersStatus.setWrapText(true);
+        HBox.setHgrow(countersStatus, Priority.ALWAYS);
+        countersStatus.setMaxWidth(Double.MAX_VALUE);
+        collectCounters.setTooltip(new Tooltip("Baixa partidas de Challenger e conta quem vence quem em cada rota"));
+        collectCounters.setOnAction(event -> {
+            if (counters.statusProperty().get() == CounterService.Status.COLLECTING) {
+                counters.stop();
+            } else {
+                counters.start();
+            }
+        });
+        counters.statusProperty().addListener((observable, before, now) -> showCountersStatus());
+        counters.messageProperty().addListener((observable, before, now) -> showCountersStatus());
+        showCountersStatus();
+        HBox bar = new HBox(8, countersStatus, collectCounters);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        return bar;
+    }
+
+    private void showCountersStatus() {
+        CounterService.Status status = counters.statusProperty().get();
+        collectCounters.setText(status == CounterService.Status.COLLECTING ? "Parar" : "Coletar counters");
+        collectCounters.setDisable(status == CounterService.Status.NO_KEY);
+        countersStatus.setText(status == CounterService.Status.NO_KEY
+                ? "Counters de elo alto precisam da chave da Riot."
+                : "Counters: " + counters.messageProperty().get());
     }
 
     private void updateMatches() {

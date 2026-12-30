@@ -15,4 +15,7 @@ public interface RiotSource {
 
     /** JSON de uma partida (match-v5). */
     String match(String matchId);
+
+    /** JSON da liga Challenger da ranqueada solo/duo do BR (league-v4), com o PUUID de cada jogador. */
+    String challengerLeague();
 }

@@ -20,6 +20,7 @@ O pacote leva um Java próprio. Só funciona no Windows 64 bits. A primeira aber
 - **Rotas inimigas:** o app deduz a rota provável de cada inimigo, marca as incertas com "?" e destaca o seu oponente com **VS**. Você pode corrigir.
 - **Sugestões:** até 3 campeões da sua pool, cada um com os motivos: equilíbrio de dano, iniciação, controle de grupo, ritmo de jogo e o que o time inimigo tem.
 - **Suas partidas (opcional):** com uma chave da Riot API, o app busca as suas últimas partidas ranqueadas e mostra partidas, vitórias e KDA por campeão. A sua taxa de vitória e os seus resultados contra o oponente da rota entram nas sugestões.
+- **Counters de elo alto (opcional, com a chave):** em **Pool → Coletar counters**, o app baixa partidas de Challenger do BR e conta quem vence quem em cada rota. Se o oponente da sua rota costuma vencer o campeão sugerido, ele desce e outro da sua pool sobe.
 - **Ao vivo (só rodando pelo código):** lê a seleção de campeões do cliente aberto e preenche o draft sozinho. Ver os limites abaixo.
 
 O PickDiff **sugere, não decide**: mostra várias opções com justificativa, conforme as políticas para desenvolvedores da Riot.

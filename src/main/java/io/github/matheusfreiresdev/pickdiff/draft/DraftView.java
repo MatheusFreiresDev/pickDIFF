@@ -4,6 +4,8 @@ import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer;
 import io.github.matheusfreiresdev.pickdiff.history.MatchHistoryService;
 import io.github.matheusfreiresdev.pickdiff.client.ChampSelectSnapshot;
 import io.github.matheusfreiresdev.pickdiff.client.ChampSelectWatcher;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterLookup;
+import io.github.matheusfreiresdev.pickdiff.counters.CounterService;
 import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer.Assignment;
 import io.github.matheusfreiresdev.pickdiff.analysis.PickSuggester;
 import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion;
@@ -77,6 +79,7 @@ public class DraftView extends VBox {
     private final LaneDeducer laneDeducer;
     private final PanelLayer panels;
     private final MatchHistoryService matchHistory;
+    private final CounterService counters;
     /** Leitura da seleção de campeões no cliente; vazio quando a opção não está habilitada. */
     private final Optional<ChampSelectWatcher> liveDraft;
     private final Label liveStatus = new Label();
@@ -104,7 +107,7 @@ public class DraftView extends VBox {
 
     public DraftView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader, Pool pool,
                      AttributesCatalog attributes, PanelLayer panels, MatchHistoryService matchHistory,
-                     Optional<ChampSelectWatcher> liveDraft) {
+                     CounterService counters, Optional<ChampSelectWatcher> liveDraft) {
         super(12);
         this.catalogService = catalogService;
         this.iconLoader = iconLoader;
@@ -114,6 +117,7 @@ public class DraftView extends VBox {
         this.laneDeducer = new LaneDeducer(attributes);
         this.panels = panels;
         this.matchHistory = matchHistory;
+        this.counters = counters;
         this.liveDraft = liveDraft;
 
         Label title = new Label("Draft");
@@ -180,6 +184,8 @@ public class DraftView extends VBox {
         });
         // Partidas novas mudam as sugestões (taxa de vitória e matchups)
         matchHistory.historyProperty().addListener((observable, before, now) -> refresh());
+        // A coleta de counters avança partida a partida: as sugestões acompanham
+        counters.versionProperty().addListener((observable, before, now) -> refresh());
         // A pool pode ter mudado na outra tela: recalcula sempre que o Draft volta a aparecer
         sceneProperty().addListener((observable, before, now) -> {
             if (now != null) {
@@ -278,7 +284,8 @@ public class DraftView extends VBox {
         }
         Optional<Champion> opponentChampion = catalog == null ? Optional.empty() : opponent.flatMap(catalog::find);
         List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), bans, pool, selectedLane(),
-                matchHistory.stats(catalog), opponentChampion);
+                matchHistory.stats(catalog), opponentChampion,
+                catalog == null ? CounterLookup.NONE : counters.lookup(catalog));
         if (suggestions.isEmpty()) {
             suggestionsBox.getChildren().setAll(muted("Nenhum campeão da sua pool disponível para esta rota."));
             return;

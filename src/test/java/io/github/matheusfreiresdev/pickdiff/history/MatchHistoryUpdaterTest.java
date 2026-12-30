@@ -123,5 +123,10 @@ class MatchHistoryUpdaterTest {
             calls.add("match " + matchId);
             return matches.get(matchId);
         }
+
+        @Override
+        public String challengerLeague() {
+            throw new UnsupportedOperationException("não usado no histórico do jogador");
+        }
     }
 }
