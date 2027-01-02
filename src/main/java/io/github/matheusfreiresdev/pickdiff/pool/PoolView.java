@@ -187,7 +187,7 @@ public class PoolView extends VBox {
 
     /** Passo 1: escolher o campeão (mockup, quadro 4). */
     private void openPicker(Optional<Lane> suggestedLane) {
-        picker.prepare(champion -> pool.contains(champion.id()), "Na pool",
+        picker.prepare(champion -> pool.contains(champion.id()) ? Optional.of("Na pool") : Optional.empty(),
                 champion -> openForm(champion, suggestedLane));
         VBox.setVgrow(picker, Priority.ALWAYS);
         panels.open(new VBox(12, PanelLayer.header("Adicionar campeão", panels::close), picker));

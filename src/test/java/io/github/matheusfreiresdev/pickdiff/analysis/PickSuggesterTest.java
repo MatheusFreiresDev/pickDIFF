@@ -72,9 +72,9 @@ class PickSuggesterTest {
                 .suggest(List.of("Shen", "Veigar", "Sivir", "Nami"), List.of(), pool, Optional.of(Lane.JUNGLE))
                 .getFirst();
 
-        assertTrue(hasReason(vi, Kind.POSITIVE, "mais equilibrado (AD 50 · AP 50)"));
-        assertTrue(hasReason(vi, Kind.POSITIVE, "melhor iniciação do time (3/3)"));
-        assertTrue(hasReason(vi, Kind.POSITIVE, "Traz bastante controle"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "Equilibra o dano (AD 50 · AP 50)"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "Melhor iniciação do time (3/3)"));
+        assertTrue(hasReason(vi, Kind.POSITIVE, "Bastante controle"));
     }
 
     @Test
@@ -130,6 +130,19 @@ class PickSuggesterTest {
                 PoolEntry.of("AdMid", Lane.MID, Mastery.MAIN)));
 
         List<Suggestion> result = suggester.suggest(List.of(), List.of("ApJungle"), pool, Optional.of(Lane.JUNGLE));
+
+        assertEquals(List.of("AdJungle"), result.stream().map(s -> s.entry().championId()).toList());
+    }
+
+    @Test
+    @DisplayName("campeão banido nunca é sugerido")
+    void skipsBanned() {
+        Pool pool = new Pool(List.of(
+                PoolEntry.of("ApJungle", Lane.JUNGLE, Mastery.MAIN),
+                PoolEntry.of("AdJungle", Lane.JUNGLE, Mastery.LEARNING)));
+
+        List<Suggestion> result = suggester.suggest(List.of(), List.of(), List.of("ApJungle"), pool,
+                Optional.of(Lane.JUNGLE));
 
         assertEquals(List.of("AdJungle"), result.stream().map(s -> s.entry().championId()).toList());
     }

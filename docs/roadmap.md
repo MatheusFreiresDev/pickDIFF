@@ -55,19 +55,19 @@
 - [x] Persistir localmente
 - [x] Editar e remover campeões
 
-### 05b — Base de atributos curada · 0/4 *(nova)*
-- [ ] Definir o formato do arquivo (atributos + rotas)
-- [ ] Carregar e validar o arquivo
-- [ ] Preencher os campeões (começando pelos mais jogados)
-- [ ] Processo de revisão por patch
+### 05b — Base de atributos curada · 3/4 *(nova)*
+- [x] Definir o formato do arquivo (atributos + rotas)
+- [x] Carregar e validar o arquivo
+- [x] Preencher os campeões: 173 de 173, como rascunho do patch 16.24
+- [ ] Processo de revisão por patch (revisar os valores com o jogador)
 
-### 08 — Motor de análise · 0/6
-- [ ] Modelar o draft (aliados, inimigos, bans)
-- [ ] Deduzir rotas inimigas
-- [ ] Analisar composição
-- [ ] Gerar sugestões da pool com justificativas
-- [ ] Criar testes unitários
-- [ ] Validar resultados com drafts reais
+### 08 — Motor de análise · 5/6
+- [x] Modelar o draft (aliados, inimigos, bans)
+- [x] Deduzir rotas inimigas
+- [x] Analisar composição (incluindo o time inimigo)
+- [x] Gerar sugestões da pool com justificativas
+- [x] Criar testes unitários
+- [ ] Validar resultados com drafts reais (depende da revisão da base)
 
 ### 06 — Integração com LoL · 0/5 *(opcional)*
 - [ ] Estudar funcionamento da LCU
@@ -89,13 +89,13 @@
 - [ ] Calcular estatísticas (win rate, KDA, frequência de rotas)
 - [ ] Implementar cache e rate limit
 
-### 10 — Finalização · 0/6
+### 10 — Finalização · 2/6
 - [ ] Testes de integração
 - [ ] Corrigir bugs
-- [ ] Preparar instalador Windows
-- [ ] Documentar arquitetura
-- [ ] Registrar produto no Riot Developer Portal
-- [ ] Publicar versão no GitHub
+- [x] Preparar pacote Windows (zip com Java embutido: `scripts/empacotar.ps1`; instalador .exe fica para depois)
+- [x] Documentar arquitetura (README)
+- [ ] Registrar produto no Riot Developer Portal *(depende de você)*
+- [ ] Publicar versão no GitHub (v0.1.0)
 
 ## Mudanças em relação ao roadmap original
 

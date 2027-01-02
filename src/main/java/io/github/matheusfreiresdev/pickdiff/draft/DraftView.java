@@ -1,5 +1,7 @@
 package io.github.matheusfreiresdev.pickdiff.draft;
 
+import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer;
+import io.github.matheusfreiresdev.pickdiff.analysis.LaneDeducer.Assignment;
 import io.github.matheusfreiresdev.pickdiff.analysis.PickSuggester;
 import io.github.matheusfreiresdev.pickdiff.analysis.Suggestion;
 import io.github.matheusfreiresdev.pickdiff.analysis.TeamProfile;
@@ -16,7 +18,10 @@ import io.github.matheusfreiresdev.pickdiff.pool.Mastery;
 import io.github.matheusfreiresdev.pickdiff.pool.Pool;
 import io.github.matheusfreiresdev.pickdiff.ui.DotMeter;
 import io.github.matheusfreiresdev.pickdiff.ui.PanelLayer;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -24,8 +29,17 @@ import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
@@ -39,34 +53,42 @@ import javafx.scene.layout.VBox;
  * Tela de draft, versão mínima: o jogador monta os times clicando nos slots e
  * vê a composição e até 3 sugestões da própria pool, cada uma com o porquê.
  *
- * <p>Fica para depois (já previsto no design): atalhos de teclado, bans e a
- * dedução das rotas inimigas (H4b).
+ * <p>A rota de cada inimigo é deduzida (H4b) e pode ser corrigida pelo jogador.
  */
 public class DraftView extends VBox {
 
     private static final int ALLY_SLOTS = 4; // você é o quinto
     private static final int ENEMY_SLOTS = 5;
-    private static final double SLOT_ICON = 28;
-    private static final double SUGGESTION_ICON = 36;
+    private static final int MAX_BANS = 10; // 5 por time; não separamos por time (validacao.md, L5)
+    private static final double SLOT_ICON = 24;
+    private static final double SUGGESTION_ICON = 32;
+    /** Justificativas visíveis por card; as outras ficam na dica, para os 3 cards caberem na janela. */
+    private static final int REASONS_SHOWN = 3;
 
     private final ChampionCatalogService catalogService;
     private final ChampionIconLoader iconLoader;
     private final Pool pool;
     private final AttributesCatalog attributes;
     private final PickSuggester suggester;
+    private final LaneDeducer laneDeducer;
     private final PanelLayer panels;
 
     /** Estado do draft: ids dos campeões, null = slot vazio. */
     private final String[] allies = new String[ALLY_SLOTS];
     private final String[] enemies = new String[ENEMY_SLOTS];
+    private final List<String> bans = new ArrayList<>();
+    /** Rotas inimigas corrigidas pelo jogador: id do campeão -> rota fixa. */
+    private final Map<String, Lane> enemyLaneFixes = new HashMap<>();
     private final ToggleGroup myLane = new ToggleGroup();
 
     private final ChampionPickerPane picker = new ChampionPickerPane();
-    private final VBox suggestionsBox = new VBox(8);
+    private final HBox suggestionsBox = new HBox(8); // cards lado a lado, como no mockup
     private final VBox allyColumn = new VBox(4);
     private final VBox enemyColumn = new VBox(4);
     private final Label allyProfile = new Label();
     private final Label enemyProfile = new Label();
+    private final Label bansTitle = section("Bans");
+    private final FlowPane bansBox = new FlowPane(4, 4);
 
     public DraftView(ChampionCatalogService catalogService, ChampionIconLoader iconLoader, Pool pool,
                      AttributesCatalog attributes, PanelLayer panels) {
@@ -76,11 +98,13 @@ public class DraftView extends VBox {
         this.pool = pool;
         this.attributes = attributes;
         this.suggester = new PickSuggester(attributes);
+        this.laneDeducer = new LaneDeducer(attributes);
         this.panels = panels;
 
         Label title = new Label("Draft");
         title.getStyleClass().add("screen-title");
         Button clear = new Button("Limpar");
+        clear.setTooltip(new Tooltip("Limpar o draft (Ctrl+L)"));
         clear.setOnAction(event -> clearDraft());
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -110,6 +134,11 @@ public class DraftView extends VBox {
         enemyColumn.setPrefWidth(0);
         HBox teams = new HBox(10, allyColumn, enemyColumn);
 
+        Label shortcuts = new Label("Ctrl+1 aliado · Ctrl+2 inimigo · Ctrl+B ban · Ctrl+L limpa\n"
+                + "Digite o começo do nome e aperte Enter; Esc fecha");
+        shortcuts.getStyleClass().add("legend-label");
+        shortcuts.setWrapText(true);
+
         Label footer = new Label("Atributos curados: " + attributes.size() + " campeões · "
                 + attributes.reviewedPatch());
         footer.getStyleClass().add("legend-label");
@@ -118,7 +147,7 @@ public class DraftView extends VBox {
         VBox content = new VBox(12,
                 section("Sua rota (opcional)"), laneChips,
                 section("Sugestões da sua pool"), suggestionsBox,
-                teams, footer);
+                bansBox, teams, shortcuts, footer);
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("champion-grid");
@@ -132,10 +161,54 @@ public class DraftView extends VBox {
         // A pool pode ter mudado na outra tela: recalcula sempre que o Draft volta a aparecer
         sceneProperty().addListener((observable, before, now) -> {
             if (now != null) {
+                registerShortcuts(now);
                 refresh();
             }
         });
         refresh();
+    }
+
+    /**
+     * Atalhos do draft (design/fluxos.md). Ficam na Scene, então funcionam com o foco
+     * em qualquer lugar da janela; cada um confere se o Draft é a tela visível.
+     * O {@code put} substitui o atalho anterior: registrar de novo não duplica.
+     */
+    private void registerShortcuts(Scene scene) {
+        scene.getAccelerators().put(shortcut(KeyCode.DIGIT1), () -> whenActive(() -> pickInto(allies)));
+        scene.getAccelerators().put(shortcut(KeyCode.DIGIT2), () -> whenActive(() -> pickInto(enemies)));
+        scene.getAccelerators().put(shortcut(KeyCode.B), () -> whenActive(this::pickBan));
+        scene.getAccelerators().put(shortcut(KeyCode.L), () -> whenActive(this::clearDraft));
+    }
+
+    private static KeyCombination shortcut(KeyCode key) {
+        return new KeyCodeCombination(key, KeyCombination.SHORTCUT_DOWN); // Ctrl no Windows
+    }
+
+    /** Só age se o Draft está na tela e nenhum painel (seletor) está aberto. */
+    private void whenActive(Runnable action) {
+        if (getScene() != null && !panels.isOpen() && catalogService.catalogProperty().get() != null) {
+            action.run();
+        }
+    }
+
+    /** Abre o seletor para o próximo slot vazio do time; o campeão escolhido vai para ele. */
+    private void pickInto(String[] team) {
+        for (int i = 0; i < team.length; i++) {
+            if (team[i] == null) {
+                int index = i;
+                openPicker(id -> setSlot(team, index, id));
+                return;
+            }
+        }
+    }
+
+    private void pickBan() {
+        if (bans.size() < MAX_BANS) {
+            openPicker(id -> {
+                bans.add(id);
+                refresh();
+            });
+        }
     }
 
     private void refresh() {
@@ -147,14 +220,32 @@ public class DraftView extends VBox {
         }
         allyColumn.getChildren().add(allyProfile);
         enemyColumn.getChildren().setAll(columnHeader("Inimigos"));
+        Map<String, Assignment> enemyLanes = laneDeducer.deduce(picked(enemies), enemyLaneFixes);
+        Optional<String> opponent = selectedLane().flatMap(lane -> LaneDeducer.opponent(enemyLanes, lane));
         for (int i = 0; i < ENEMY_SLOTS; i++) {
             int index = i;
-            enemyColumn.getChildren().add(slot(enemies[i], catalog, id -> setSlot(enemies, index, id)));
+            String id = enemies[i];
+            Node row = slot(id, catalog, champion -> setSlot(enemies, index, champion));
+            if (id != null && row instanceof HBox box) {
+                Assignment assignment = enemyLanes.get(id);
+                if (assignment != null) {
+                    box.getChildren().add(1, laneMenu(id, assignment)); // entre o campeão e o ✕
+                }
+                if (opponent.filter(id::equals).isPresent()) {
+                    Label vs = new Label("VS");
+                    vs.setMinWidth(Region.USE_PREF_SIZE);
+                    vs.getStyleClass().add("vs-tag");
+                    box.getChildren().addFirst(vs);
+                    box.getStyleClass().add("draft-slot-opponent");
+                }
+            }
+            enemyColumn.getChildren().add(row);
         }
         enemyColumn.getChildren().add(enemyProfile);
 
         allyProfile.setText(profileText(TeamProfile.of(picked(allies), attributes)));
         enemyProfile.setText(profileText(TeamProfile.of(picked(enemies), attributes)));
+        showBans(catalog);
         showSuggestions(catalog);
     }
 
@@ -163,13 +254,15 @@ public class DraftView extends VBox {
             suggestionsBox.getChildren().setAll(muted("Adicione campeões na Pool para receber sugestões."));
             return;
         }
-        Optional<Lane> lane = Optional.ofNullable(myLane.getSelectedToggle()).map(t -> (Lane) t.getUserData());
-        List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), pool, lane);
+        List<Suggestion> suggestions = suggester.suggest(picked(allies), picked(enemies), bans, pool, selectedLane());
         if (suggestions.isEmpty()) {
             suggestionsBox.getChildren().setAll(muted("Nenhum campeão da sua pool disponível para esta rota."));
             return;
         }
         suggestionsBox.getChildren().setAll(suggestions.stream().map(s -> suggestionCard(s, catalog)).toList());
+        for (Node card : suggestionsBox.getChildren()) {
+            HBox.setHgrow(card, Priority.ALWAYS); // os cards dividem a largura por igual
+        }
     }
 
     private Node suggestionCard(Suggestion suggestion, ChampionCatalog catalog) {
@@ -179,14 +272,26 @@ public class DraftView extends VBox {
                 .orElseGet(() -> new ChampionIcon(id, SUGGESTION_ICON));
         Label name = new Label(champion.map(Champion::name).orElse(id));
         name.getStyleClass().add("pool-row-name");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox top = new HBox(10, icon, name, spacer,
-                new DotMeter(suggestion.entry().mastery().level(), Mastery.values().length));
+        name.setMinWidth(0); // nome longo vira "..." em vez de alargar o card
+        Mastery mastery = suggestion.entry().mastery();
+        Label masteryName = new Label(mastery.displayName());
+        masteryName.getStyleClass().add("legend-label");
+        HBox masteryRow = new HBox(4, new DotMeter(mastery.level(), Mastery.values().length), masteryName);
+        masteryRow.setAlignment(Pos.CENTER_LEFT);
+        HBox top = new HBox(8, icon, name);
         top.setAlignment(Pos.CENTER_LEFT);
 
-        VBox card = new VBox(6, top);
-        for (Suggestion.Reason reason : suggestion.reasons()) {
+        // O domínio vai numa linha própria, com a largura inteira do card
+        VBox card = new VBox(6, top, masteryRow);
+        // Primeiro o que pesa contra, depois a favor, por fim os avisos
+        List<Suggestion.Reason> ordered = suggestion.reasons().stream()
+                .sorted(java.util.Comparator.comparingInt(r -> switch (r.kind()) {
+                    case NEGATIVE -> 0;
+                    case POSITIVE -> 1;
+                    case WARNING -> 2;
+                }))
+                .toList();
+        for (Suggestion.Reason reason : ordered.subList(0, Math.min(REASONS_SHOWN, ordered.size()))) {
             // Símbolo + cor: o significado não depende só da cor (identidade.md)
             String symbol = switch (reason.kind()) {
                 case POSITIVE -> "+ ";
@@ -195,10 +300,27 @@ public class DraftView extends VBox {
             };
             Label line = new Label(symbol + reason.text());
             line.setWrapText(true);
-            line.getStyleClass().add("reason-" + reason.kind().name().toLowerCase());
+            line.getStyleClass().addAll("reason-line", "reason-" + reason.kind().name().toLowerCase());
             card.getChildren().add(line);
         }
+        if (ordered.size() > REASONS_SHOWN) {
+            Label more = new Label("+" + (ordered.size() - REASONS_SHOWN) + " na dica");
+            more.getStyleClass().add("legend-label");
+            card.getChildren().add(more);
+        }
+        // A dica mostra todas as justificativas, inclusive as escondidas
+        Tooltip all = new Tooltip(ordered.stream()
+                .map(r -> (r.kind() == Suggestion.Kind.POSITIVE ? "+ " : r.kind() == Suggestion.Kind.NEGATIVE ? "− " : "! ") + r.text())
+                .collect(java.util.stream.Collectors.joining("\n")));
+        all.setWrapText(true);
+        all.setMaxWidth(320);
+        Tooltip.install(card, all);
         card.getStyleClass().add("suggestion-card");
+        // Largura base igual para os 3 (o HBox reparte a sobra por igual). Não usar 0: o JavaFX
+        // calcula a altura do card com essa largura, e o texto quebraria a cada letra.
+        card.setPrefWidth(120);
+        card.setMinWidth(0);
+        card.setMaxWidth(Double.MAX_VALUE);
         return card;
     }
 
@@ -224,7 +346,9 @@ public class DraftView extends VBox {
             pick.setText(pick.getText() + " !"); // aviso: fora da base curada
         }
 
+        pick.setMinWidth(0); // o nome encolhe ("Noctu…") antes de empurrar o ✕ para fora
         Button clear = new Button("✕");
+        clear.setMinWidth(Region.USE_PREF_SIZE);
         clear.getStyleClass().add("panel-close");
         clear.setAccessibleText("Limpar slot");
         clear.setOnAction(event -> setter.accept(null));
@@ -233,10 +357,79 @@ public class DraftView extends VBox {
         return row;
     }
 
+    /**
+     * A rota de um inimigo: "Meio" (deduzida), "Meio?" (incerta) ou "Meio ✓" (corrigida).
+     * O símbolo repete o que a cor diz, para não depender só dela.
+     */
+    private Node laneMenu(String championId, Assignment assignment) {
+        String suffix = assignment.fixed() ? " ✓" : assignment.uncertain() ? "?" : "";
+        MenuButton menu = new MenuButton(assignment.lane().displayName() + suffix);
+        menu.setMinWidth(Region.USE_PREF_SIZE);
+        menu.getStyleClass().add("lane-menu");
+        if (assignment.fixed()) {
+            menu.getStyleClass().add("lane-fixed");
+            menu.setTooltip(new Tooltip("Rota corrigida por você"));
+        } else if (assignment.uncertain()) {
+            menu.getStyleClass().add("lane-uncertain");
+            menu.setTooltip(new Tooltip("Rota incerta: clique para corrigir"));
+        } else {
+            menu.setTooltip(new Tooltip("Rota deduzida: clique para corrigir"));
+        }
+        MenuItem automatic = new MenuItem("Automático");
+        automatic.setDisable(!assignment.fixed());
+        automatic.setOnAction(event -> {
+            enemyLaneFixes.remove(championId);
+            refresh();
+        });
+        menu.getItems().addAll(automatic, new SeparatorMenuItem());
+        for (Lane lane : Lane.values()) {
+            MenuItem item = new MenuItem(lane.displayName());
+            item.setOnAction(event -> {
+                // Dois inimigos não podem estar fixos na mesma rota: a correção nova vence
+                enemyLaneFixes.values().remove(lane);
+                enemyLaneFixes.put(championId, lane);
+                refresh();
+            });
+            menu.getItems().add(item);
+        }
+        return menu;
+    }
+
+    private Optional<Lane> selectedLane() {
+        return Optional.ofNullable(myLane.getSelectedToggle()).map(toggle -> (Lane) toggle.getUserData());
+    }
+
+    /** Bans: ícones pequenos (clique remove) e um botão para banir mais, até 10. */
+    private void showBans(ChampionCatalog catalog) {
+        bansTitle.setText("BANS · " + bans.size() + "/" + MAX_BANS);
+        bansBox.getChildren().setAll(bansTitle); // título e ícones numa linha só
+        for (String id : bans) {
+            Optional<Champion> champion = catalog == null ? Optional.empty() : catalog.find(id);
+            Node icon = champion.<Node>map(c -> new ChampionIcon(c, catalog.version(), iconLoader, SLOT_ICON))
+                    .orElseGet(() -> new ChampionIcon(id, SLOT_ICON));
+            Button ban = new Button(champion.map(Champion::name).orElse(id), icon);
+            ban.setContentDisplay(ContentDisplay.GRAPHIC_ONLY); // o nome fica para leitores de tela
+            ban.getStyleClass().add("ban-chip");
+            ban.setTooltip(new Tooltip("Remover ban"));
+            ban.setOnAction(event -> {
+                bans.remove(id);
+                refresh();
+            });
+            bansBox.getChildren().add(ban);
+        }
+        if (bans.size() < MAX_BANS) {
+            Button add = new Button("+ Ban");
+            add.setDisable(catalog == null);
+            add.setOnAction(event -> pickBan());
+            bansBox.getChildren().add(add);
+        }
+    }
+
     private void openPicker(Consumer<String> setter) {
-        List<String> taken = picked(allies);
-        taken.addAll(picked(enemies));
-        picker.prepare(champion -> taken.contains(champion.id()), "No draft", champion -> {
+        List<String> inDraft = picked(allies);
+        inDraft.addAll(picked(enemies));
+        picker.prepare(champion -> bans.contains(champion.id()) ? Optional.of("Banido")
+                : inDraft.contains(champion.id()) ? Optional.of("No draft") : Optional.empty(), champion -> {
             setter.accept(champion.id());
             panels.close();
         });
@@ -246,6 +439,9 @@ public class DraftView extends VBox {
     }
 
     private void setSlot(String[] team, int index, String championId) {
+        if (team[index] != null) {
+            enemyLaneFixes.remove(team[index]); // a correção era daquele campeão
+        }
         team[index] = championId;
         refresh();
     }
@@ -253,6 +449,8 @@ public class DraftView extends VBox {
     private void clearDraft() {
         Arrays.fill(allies, null);
         Arrays.fill(enemies, null);
+        bans.clear();
+        enemyLaneFixes.clear();
         myLane.selectToggle(null);
         refresh();
     }
